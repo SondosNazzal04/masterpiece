@@ -2,17 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-
 class Project extends Model
 {
-    /** @use HasFactory<\Database\Factories\ProjectFactory> */
+    /** @use HasFactory<ProjectFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -23,7 +23,10 @@ class Project extends Model
         'deadline',
         'created_by',
         'status',
+        'github_url',
     ];
+
+    protected $hidden = ['github_url'];
 
     protected function casts(): array
     {
@@ -47,5 +50,18 @@ class Project extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(ProjectInvitation::class);
+    }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    public function scopeWithProgress(Builder $query): Builder
+    {
+        return $query->withCount([
+            'tasks',
+            'tasks as completed_tasks_count' => fn (Builder $tasks) => $tasks->where('status', 'done'),
+        ]);
     }
 }

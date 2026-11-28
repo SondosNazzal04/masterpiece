@@ -2,17 +2,16 @@
 
 namespace App\Models;
 
+use Database\Factories\TaskFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Models\Project;
-use App\Models\TaskBlocker;
-use App\Models\TaskDod;
 
 class Task extends Model
 {
-    /** @use HasFactory<\Database\Factories\TaskFactory> */
+    /** @use HasFactory<TaskFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -53,5 +52,10 @@ class Task extends Model
     public function checklistItems(): HasMany
     {
         return $this->hasMany(TaskDod::class);
+    }
+
+    public function scopeOverdue(Builder $query): Builder
+    {
+        return $query->where('status', '!=', 'done')->where('due_date', '<', today()->toDateString());
     }
 }
