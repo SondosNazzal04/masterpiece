@@ -36,6 +36,9 @@ class AdminProjectManagementTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonPath('project.completed_tasks_count', 1);
         $this->getJson('/api/admin/projects?search=website&status=ended')
             ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.members_count', 2);
+        $this->getJson('/api/admin/projects?github=unlinked')
+            ->assertOk()->assertJsonPath('data.0.github_connected', false);
+        $this->getJson('/api/admin/projects?github=linked')->assertOk()->assertJsonPath('total', 0);
 
         $this->deleteJson($url)->assertNoContent();
         $this->getJson($url)->assertNotFound();

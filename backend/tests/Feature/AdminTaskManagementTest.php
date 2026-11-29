@@ -44,6 +44,7 @@ class AdminTaskManagementTest extends TestCase
         $this->getJson("/api/admin/tasks?project_id={$project->id}&status=review&priority=high&assignee_id={$member->id}")
             ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.open_blockers_count', 1);
         $this->getJson("/api/admin/tasks?project_id={$other->id}")->assertOk()->assertJsonPath('total', 0);
+        $this->getJson('/api/admin/tasks?attention=blocked')->assertOk()->assertJsonPath('data.0.id', $id);
 
         $this->patchJson($url, ['project_id' => $other->id])->assertUnprocessable();
         $this->patchJson($url, ['status' => 'done'])->assertOk()->assertJsonPath('task.status', 'done');

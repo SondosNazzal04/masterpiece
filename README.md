@@ -30,13 +30,20 @@ Open the Vite address shown in the terminal and sign in with the new administrat
 
 ## Evaluation walkthrough
 
-1. Open **Overview** to see totals, recent records, and overdue or blocked work.
-2. In **Users**, search the sample student accounts and inspect their project details. Regular accounts can be suspended and reactivated.
+1. Open **Overview** to see seven days of registrations and project creation, recent records, and platform operations. Select a signal to open its corresponding queue or filter.
+2. In **Users**, search accounts and inspect project involvement, recorded task usage, configured GitHub links, plan access, and recent associated reports. Regular accounts can be suspended and reactivated.
 3. In **Projects**, create or open a project, review its leader and progress, and add an existing user as a member.
 4. In **Tasks**, create an assignment for a project member, filter the task list, then mark the task done. Open the project to see the updated progress.
 5. In **Project health**, select a project to review calculated risks and unfinished workload.
 6. For GitHub activity, add a public GitHub repository URL in project settings and load recent commits. Filename flags indicate potential sensitivity.
 7. For a generated health explanation, run Ollama locally with `qwen3.5:4b` installed and select **Explain with Ollama** in the report. The first generation can take longer while the model loads. Set `OLLAMA_URL` or `OLLAMA_MODEL` in the backend environment to override the defaults. Rules-based findings remain available when Ollama is unavailable.
+8. Open **Product insights** for aggregate GitHub adoption, recorded project activity, and Free-account cohorts.
+9. Open **Subscriptions** for Free and Premium access counts and grant history. Admins can grant or end Premium from a regular user's detail page. Grants are manual and payment processing is pending.
+10. Open **Moderation** to review submitted reports. Reviewers record a reason before dismissing a case, redacting project/task text, issuing a warning, or suspending an eligible account.
+
+## Reporting API
+
+Active signed-in users can use `POST /api/content-reports` with `target_type`, `target_id`, `field`, and `reason`. Supported fields are project `name` or `description`, task `title` or `description`, and teammate profile `name` or `username`. Laravel checks that the reporter participates in the relevant project. `GET /api/moderation/warnings` returns warnings for the signed-in account. The existing student frontend does not call these endpoints yet.
 
 ## Verify
 

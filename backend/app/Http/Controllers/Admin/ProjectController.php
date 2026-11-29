@@ -21,12 +21,15 @@ class ProjectController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::in(['active', 'ended'])],
+            'github' => ['nullable', Rule::in(['linked', 'unlinked'])],
         ]);
 
-        $projects = Project::query()->withProgress()->with('leader:id,name')->withCount('members')
+        $projects = Project::query()->withProgress()->with('leader:id,name')->withCount('members')->withMax('tasks', 'updated_at')
             ->when(isset($filters['search']), fn ($query) => $query->whereLike('name', "%{$filters['search']}%"))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->latest()->orderByDesc('id')->paginate(20);
+            ->when(isset($filters['github']), fn ($query) => $query->whereNull('github_url', not: $filters['github'] === 'linked'))
+            ->latest()->orderByDesc('id')->paginate(20)
+            ->through(fn (Project $project) => $project->setAttribute('github_connected', $project->github_url !== null));
 
         return response()->json($projects);
     }
@@ -78,7 +81,7 @@ class ProjectController extends Controller
 
     private function details(Project $project, int $status = 200): JsonResponse
     {
-        $details = Project::query()->withProgress()->with(['leader:id,name,username', 'members:id,name,username,status'])
+        $details = Project::query()->withProgress()->withMax('tasks', 'updated_at')->with(['leader:id,name,username', 'members:id,name,username,status'])
             ->findOrFail($project->id)->makeVisible('github_url');
 
         return response()->json(['project' => $details], $status);

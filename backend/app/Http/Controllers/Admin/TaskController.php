@@ -25,10 +25,13 @@ class TaskController extends Controller
             'assignee_id' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', Rule::in(self::STATUSES)],
             'priority' => ['nullable', Rule::in(self::PRIORITIES)],
+            'attention' => ['nullable', Rule::in(['overdue', 'blocked'])],
         ]);
 
         $tasks = Task::with(['project:id,name', 'assignee:id,name'])
             ->withCount(['blockers as open_blockers_count' => fn ($query) => $query->where('status', 'open')])
+            ->when(($filters['attention'] ?? null) === 'overdue', fn ($query) => $query->overdue())
+            ->when(($filters['attention'] ?? null) === 'blocked', fn ($query) => $query->whereRelation('blockers', 'status', 'open'))
             ->when(isset($filters['search']), fn ($query) => $query->whereLike('title', "%{$filters['search']}%"));
 
         foreach (['project_id', 'assignee_id', 'status', 'priority'] as $field) {

@@ -28,7 +28,7 @@ class AdminOverviewTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $student = User::factory()->create(['status' => 'suspended']);
         Sanctum::actingAs($admin);
-        $project = Project::create(['name' => 'Website', 'created_by' => $student->id]);
+        $project = Project::create(['name' => 'Website', 'created_by' => $student->id, 'github_url' => 'https://github.com/example/website']);
         $project->tasks()->create(['title' => 'Complete', 'status' => 'done', 'due_date' => today()->subDay()]);
         $project->tasks()->create(['title' => 'Due today', 'due_date' => today()]);
         $overdue = $project->tasks()->create(['title' => 'Past due', 'due_date' => today()->subDay()]);
@@ -38,7 +38,14 @@ class AdminOverviewTest extends TestCase
         $this->getJson('/api/admin/overview')->assertOk()
             ->assertJsonPath('stats.total_users', 2)
             ->assertJsonPath('stats.active_users', 1)
+            ->assertJsonPath('stats.suspended_users', 1)
+            ->assertJsonPath('stats.new_registrations', 2)
             ->assertJsonPath('stats.total_projects', 1)
+            ->assertJsonPath('stats.active_projects', 1)
+            ->assertJsonPath('stats.github_projects', 1)
+            ->assertJsonPath('activity.6.registrations', 2)
+            ->assertJsonCount(7, 'activity')
+            ->assertJsonMissingPath('recent_users.0.email')
             ->assertJsonPath('stats.total_tasks', 3)
             ->assertJsonPath('stats.completion_rate', 33.3)
             ->assertJsonPath('stats.overdue_tasks', 1)

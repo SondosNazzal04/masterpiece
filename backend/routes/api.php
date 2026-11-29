@@ -1,13 +1,17 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdoptionController;
 use App\Http\Controllers\Admin\GitHubController;
+use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\ProjectController as AdminProjectController;
 use App\Http\Controllers\Admin\ProjectHealthController;
+use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\TaskController as AdminTaskController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdmin;
@@ -24,6 +28,8 @@ Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function 
     Route::get('/user', [AuthController::class, 'user']);
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store']);
+    Route::post('/content-reports', [ContentReportController::class, 'store'])->middleware('throttle:8,1,content-reports');
+    Route::get('/moderation/warnings', [ContentReportController::class, 'warnings']);
 });
 
 Route::prefix('admin')->group(function () {
@@ -33,9 +39,16 @@ Route::prefix('admin')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/overview', OverviewController::class);
+        Route::get('/adoption', AdoptionController::class);
         Route::get('/users', [UserController::class, 'index']);
         Route::get('/users/{user}', [UserController::class, 'show']);
         Route::patch('/users/{user}', [UserController::class, 'update']);
+        Route::post('/users/{user}/premium', [SubscriptionController::class, 'store']);
+        Route::patch('/users/{user}/premium/cancel', [SubscriptionController::class, 'cancel']);
+        Route::get('/subscriptions', [SubscriptionController::class, 'index']);
+        Route::get('/moderation', [ModerationController::class, 'index']);
+        Route::get('/moderation/{report}', [ModerationController::class, 'show']);
+        Route::patch('/moderation/{report}', [ModerationController::class, 'update']);
         Route::apiResource('projects', AdminProjectController::class);
         Route::put('/projects/{project}/members/{user}', [AdminProjectController::class, 'addMember']);
         Route::get('/projects/{project}/github', GitHubController::class)->middleware('throttle:12,1,github');
