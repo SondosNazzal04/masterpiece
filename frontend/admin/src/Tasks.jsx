@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ProjectPicker from './ProjectPicker'
 import UserPicker from './UserPicker'
 import { formatDate, listPath, useResource } from './resources'
@@ -14,7 +14,8 @@ function Options({ items }) {
 
 export function TaskList({ request }) {
   const location = useLocation()
-  const [filters, setFilters] = useState({ search: '', status: '', priority: '' })
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState({ search: '', status: '', priority: '', attention: params.get('attention') ?? '' })
   const [project, setProject] = useState(location.state?.project ?? null)
   const [assignee, setAssignee] = useState(null)
   const [page, setPage] = useState(1)
@@ -31,7 +32,7 @@ export function TaskList({ request }) {
   return <>
     <div className="page-heading split-heading">
       <div><h1>Tasks</h1><p className="muted">Manage assignments, deadlines, and status across projects.</p></div>
-      <Link className="button primary" to="/tasks/new" state={{ project }}>New task</Link>
+      <Link className="button" to="/tasks/new" state={{ project }}>New task</Link>
     </div>
     {location.state?.message && <p className="notice" role="status">{location.state.message}</p>}
     <section className="panel">
@@ -39,6 +40,9 @@ export function TaskList({ request }) {
         <label>Search tasks<input type="search" name="search" value={filters.search} onChange={filter} placeholder="Task title" /></label>
         <label>Status<select name="status" value={filters.status} onChange={filter}>
           <option value="">All statuses</option><Options items={statuses} />
+        </select></label>
+        <label>Attention<select name="attention" value={filters.attention} onChange={filter}>
+          <option value="">All tasks</option><option value="overdue">Overdue</option><option value="blocked">Open blocker</option>
         </select></label>
         <label>Priority<select name="priority" value={filters.priority} onChange={filter}>
           <option value="">All priorities</option><Options items={priorities} />

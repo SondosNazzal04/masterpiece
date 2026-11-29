@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import UserPlan from './UserPlan'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { formatDate, listPath, useResource } from './resources'
 import { ConfirmAction, Empty, LoadState, Pagination, Status, Table } from './workspace'
 
 export function UserList({ request }) {
-  const [filters, setFilters] = useState({ search: '', role: '', status: '' })
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState({ search: '', role: '', status: '', plan: params.get('plan') ?? '' })
   const [page, setPage] = useState(1)
   const resource = useResource(request, listPath('/users', filters, page))
 
@@ -22,16 +24,21 @@ export function UserList({ request }) {
         <label>Role<select name="role" value={filters.role} onChange={filter}>
           <option value="">All roles</option><option value="user">User</option><option value="admin">Admin</option>
         </select></label>
+        <label>Plan<select name="plan" value={filters.plan} onChange={filter}>
+          <option value="">All accounts</option><option value="free">Free</option><option value="premium">Premium</option>
+        </select></label>
         <label>Status<select name="status" value={filters.status} onChange={filter}>
           <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option>
         </select></label>
       </div>
       <LoadState resource={resource} label="Loading users…">
         {(result) => <>
-          {result.data.length ? <Table headings={['User', 'Role', 'Status', 'Joined']}>
+          {result.data.length ? <Table headings={['User', 'Role', 'Status', 'Plan', 'Projects led', 'Memberships', 'Registered']}>
             {result.data.map((user) => <tr key={user.id}>
               <td><Link to={`/users/${user.id}`}>{user.name}</Link><small>{user.email}</small></td>
-              <td><Status value={user.role} /></td><td><Status value={user.status} /></td><td>{formatDate(user.created_at)}</td>
+              <td><Status value={user.role} /></td><td><Status value={user.status} /></td>
+              <td>{user.role === 'admin' ? 'Staff' : <Status value={user.has_premium ? 'premium' : 'free'} />}</td>
+              <td>{user.created_projects_count}</td><td>{user.projects_count}</td><td>{formatDate(user.created_at)}</td>
             </tr>)}
           </Table> : <Empty>No users match these filters.</Empty>}
           <Pagination result={result} setPage={setPage} />
@@ -58,7 +65,7 @@ export function UserDetail({ request }) {
     <Link className="back-link" to="/users">← Users</Link>
     {message && <p className="notice" role="status">{message}</p>}
     <LoadState resource={resource} label="Loading user…">
-      {({ user }) => {
+      {({ user, repositories, usage, premium, reports }) => {
         const suspending = user.status === 'active'
         const action = suspending ? 'Suspend account' : 'Activate account'
         return <>
@@ -79,6 +86,36 @@ export function UserDetail({ request }) {
             <UserProjects title="Projects led" projects={user.created_projects} />
             <UserProjects title="Project memberships" projects={user.projects} />
           </div>
+          <div className="two-panels detail-gap">
+            <section className="panel">
+              <h2>Recorded project usage</h2>
+              <dl className="details">
+                <div><dt>Tasks assigned</dt><dd>{usage.assigned_tasks}</dd></div>
+                <div><dt>Assigned tasks completed</dt><dd>{usage.completed_assigned_tasks}</dd></div>
+                <div><dt>Latest update on an assigned task</dt><dd>{formatDate(usage.latest_assigned_task_update)}</dd></div>
+              </dl>
+            </section>
+            <section className="panel">
+              <h2>Configured GitHub links</h2>
+              {repositories.length ? <Table headings={['Project', 'Repository']}>
+                {repositories.map((repo) => <tr key={repo.id}>
+                  <td><Link to={`/projects/${repo.id}`}>{repo.name}</Link></td>
+                  <td><a href={repo.url} target="_blank" rel="noreferrer">{repo.url.replace('https://github.com/', '')}</a></td>
+                </tr>)}
+              </Table> : <Empty>No repository URLs on this account’s projects.</Empty>}
+            </section>
+          </div>
+          {user.role === 'user' && <UserPlan user={user} premium={premium} request={request} onChanged={(text) => { setMessage(text); resource.reload() }} />}
+          <section className="panel detail-gap">
+            <h2>Recent associated reports</h2>
+            {reports.length ? <Table headings={['Case', 'Association', 'Content type', 'Status', 'Received']}>
+              {reports.map((report) => <tr key={report.id}>
+                <td><Link to={`/moderation/${report.id}`}>#{report.id}</Link></td>
+                <td>{report.reported_by === user.id ? 'Reported by this user' : 'Associated account'}</td>
+                <td>{report.target_type}</td><td><Status value={report.status} /></td><td>{formatDate(report.created_at)}</td>
+              </tr>)}
+            </Table> : <Empty>No associated reports.</Empty>}
+          </section>
           {confirmation && <ConfirmAction title={action} action={action} danger={suspending}
             onCancel={() => setConfirmation(false)}
             onConfirm={() => updateStatus(suspending ? 'suspended' : 'active')}>

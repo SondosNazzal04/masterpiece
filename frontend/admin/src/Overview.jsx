@@ -1,58 +1,91 @@
+import { Link } from 'react-router-dom'
 import { LoadState, Status, Table } from './workspace'
 import { formatDate, useResource } from './resources'
 
 const number = new Intl.NumberFormat()
+const dayName = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 
 export default function Overview({ request }) {
   const overview = useResource(request, '/overview')
 
-  return (
-    <>
-      <div className="page-hero">
-        <h1>Overview</h1>
-        <p>Track student teams, project delivery, and the work that needs attention.</p>
-      </div>
-      <LoadState resource={overview} label="Loading overview…">
-        {({ stats, recent_users: users, recent_projects: projects }) => (
-          <>
-            <section className="metrics" aria-label="Dashboard statistics">
-              <Metric label="Total users" value={number.format(stats.total_users)} hint={`${number.format(stats.active_users)} active`} />
-              <Metric label="Projects" value={number.format(stats.total_projects)} />
-              <Metric label="Total tasks" value={number.format(stats.total_tasks)} hint={`${number.format(stats.completed_tasks)} completed`} />
-              <Metric label="Completion rate" value={stats.completion_rate === null ? '—' : `${stats.completion_rate}%`} hint={stats.total_tasks === 0 ? 'No tasks yet' : 'Completed tasks'} />
-              <Metric label="Overdue tasks" value={number.format(stats.overdue_tasks)} attention={stats.overdue_tasks > 0} />
-              <Metric label="Open blockers" value={number.format(stats.open_blockers)} attention={stats.open_blockers > 0} />
-            </section>
-            <div className="two-panels">
-              <section className="panel">
-                <h2>Recent users</h2>
-                {users.length ? <Table headings={['User', 'Status', 'Joined']}>
-                  {users.map((user) => <tr key={user.id}>
-                    <td><Link to={`/users/${user.id}`}>{user.name}</Link><small>{user.email}</small></td>
-                    <td><Status value={user.status} /></td><td>{formatDate(user.created_at)}</td>
-                  </tr>)}
-                </Table> : <p className="muted">No users to show.</p>}
-              </section>
-              <section className="panel">
-                <h2>Recent projects</h2>
-                {projects.length ? <Table headings={['Project', 'Status', 'Created']}>
-                  {projects.map((project) => <tr key={project.id}>
-                    <td><Link to={`/projects/${project.id}`}>{project.name}</Link><small>{project.leader?.name}</small></td>
-                    <td><Status value={project.status} /></td><td>{formatDate(project.created_at)}</td>
-                  </tr>)}
-                </Table> : <p className="muted">No projects yet.</p>}
-              </section>
-            </div>
-          </>
-        )}
-      </LoadState>
-    </>
-  )
+  return <>
+    <div className="page-heading platform-heading">
+      <h1>Platform overview</h1>
+      <p className="muted">Track adoption, project delivery, and work that needs attention across TeamFlow.</p>
+    </div>
+    <LoadState resource={overview} label="Loading platform overview…">
+      {({ stats, activity, plans, recent_users: users, recent_projects: projects }) => <>
+        <section className="metrics platform-metrics" aria-label="Platform statistics">
+          <Metric label="Registered users" value={number.format(stats.total_users)} hint={`${stats.active_users} active · ${stats.suspended_users} suspended`} icon="◎" />
+          <Metric label="New registrations" value={number.format(stats.new_registrations)} hint="Last 7 days, including today" icon="↗" />
+          <Metric label="Projects" value={number.format(stats.total_projects)} hint={`${stats.active_projects} active`} icon="▤" />
+          <Metric label="Tasks" value={number.format(stats.total_tasks)} hint={stats.completion_rate === null ? 'No tasks yet' : `${stats.completion_rate}% complete`} icon="✓" />
+        </section>
+        <div className="overview-grid">
+          <ActivityChart activity={activity} />
+          <section className="panel attention-panel">
+            <h2>Operations</h2>
+            <dl className="signal-list">
+              <div><dt><Link to="/tasks?attention=overdue">Overdue tasks</Link></dt><dd className={stats.overdue_tasks ? 'signal-warn' : ''}>{stats.overdue_tasks}</dd></div>
+              <div><dt><Link to="/tasks?attention=blocked">Open blockers</Link></dt><dd className={stats.open_blockers ? 'signal-warn' : ''}>{stats.open_blockers}</dd></div>
+              <div><dt><Link to="/projects?github=linked">Projects with GitHub</Link></dt><dd>{stats.github_projects}</dd></div>
+              <div><dt><Link to="/subscriptions">Premium access</Link></dt><dd>{plans.premium_users}</dd></div>
+              <div><dt><Link to="/users?plan=free">Free accounts</Link></dt><dd>{plans.free_users}</dd></div>
+              <div><dt><Link to="/moderation">Pending reports</Link></dt><dd className={stats.pending_reports ? 'signal-warn' : ''}>{stats.pending_reports}</dd></div>
+            </dl>
+          </section>
+        </div>
+        <div className="two-panels">
+          <section className="panel overview-table">
+            <div className="section-heading"><h2>Recent registrations</h2><Link to="/users">All users →</Link></div>
+            {users.length ? <Table headings={['User', 'Status', 'Joined']}>
+              {users.map((user) => <tr key={user.id}>
+                <td><Link to={`/users/${user.id}`}>{user.name}</Link><small>@{user.username}</small></td>
+                <td><Status value={user.status} /></td><td>{formatDate(user.created_at)}</td>
+              </tr>)}
+            </Table> : <p className="muted">No registrations yet.</p>}
+          </section>
+          <section className="panel overview-table">
+            <div className="section-heading"><h2>Recent projects</h2><Link to="/projects">All projects →</Link></div>
+            {projects.length ? <Table headings={['Project', 'Status', 'Created']}>
+              {projects.map((project) => <tr key={project.id}>
+                <td><Link to={`/projects/${project.id}`}>{project.name}</Link><small>{project.leader?.name}</small></td>
+                <td><Status value={project.status} /></td><td>{formatDate(project.created_at)}</td>
+              </tr>)}
+            </Table> : <p className="muted">No projects yet.</p>}
+          </section>
+        </div>
+      </>}
+    </LoadState>
+  </>
 }
 
-function Metric({ label, value, hint, attention }) {
-  return <div className={`metric${attention ? ' metric-attention' : ''}`}>
-    <p>{label}</p><strong>{value}</strong>{hint && <small>{hint}</small>}
+function Metric({ label, value, hint, icon }) {
+  return <div className="metric platform-metric">
+    <div><p>{label}</p><span aria-hidden="true">{icon}</span></div>
+    <strong>{value}</strong><small>{hint}</small>
   </div>
 }
-import { Link } from 'react-router-dom'
+
+function ActivityChart({ activity }) {
+  const scale = Math.max(1, ...activity.flatMap((entry) => [entry.registrations, entry.projects]))
+  return <section className="panel chart-panel">
+    <div className="section-heading">
+      <div><h2>Platform activity</h2><p className="muted">Registrations and projects created over 7 days</p></div>
+    </div>
+    <div className="chart-legend"><span>Registrations</span><span>Projects created</span></div>
+    <div className="activity-chart">
+      {activity.map(({ date, registrations, projects }) => {
+        const title = `${formatDate(date)} · ${registrations} registrations · ${projects} projects created`
+        return <div className="chart-day" key={date} title={title} role="img" aria-label={title}>
+          <div className="chart-bars" aria-hidden="true">
+            <i className="registration-bar" style={{ height: `${registrations / scale * 100}%` }} />
+            <i className="project-bar" style={{ height: `${projects / scale * 100}%` }} />
+          </div>
+          <small aria-hidden="true">{dayName.format(new Date(`${date}T12:00:00`))}</small>
+        </div>
+      })}
+    </div>
+    {activity.every((day) => !day.registrations && !day.projects) && <p className="muted chart-empty">No registrations or project starts in this period.</p>}
+  </section>
+}

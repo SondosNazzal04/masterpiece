@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api'
+import Adoption from './Adoption'
+import { ModerationDetail, ModerationList } from './Moderation'
 import Overview from './Overview'
+import PlatformLayout from './PlatformLayout'
 import { ProjectDetail, ProjectEditRoute, ProjectForm, ProjectList } from './Projects'
 import Reports from './Reports'
+import Subscriptions from './Subscriptions'
 import { TaskDetail, TaskEditRoute, TaskForm, TaskList } from './Tasks'
 import { UserDetail, UserList } from './Users'
 import './App.css'
+import './Platform.css'
 
 const tokenKey = 'teamflow.admin.token'
 
@@ -35,8 +40,8 @@ function SignIn({ onSignIn, notice }) {
         <Brand />
         <div className="auth-intro-copy">
           <p className="eyebrow">TeamFlow administration</p>
-          <h1>Student projects at a glance.</h1>
-          <p>Manage accounts, track team projects, and see where work needs attention.</p>
+          <h1>TeamFlow platform administration</h1>
+          <p>Monitor platform activity, manage accounts, and review projects across TeamFlow.</p>
         </div>
       </section>
       <section className="auth-workspace" aria-labelledby="signin-title">
@@ -61,6 +66,7 @@ function Brand() {
 }
 
 function App() {
+  const location = useLocation()
   const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey))
   const [user, setUser] = useState(null)
   const [notice, setNotice] = useState('')
@@ -146,40 +152,28 @@ function App() {
   }
 
   return (
-    <>
-      <header className="topbar">
-        <Brand />
-        <div className="account">
-          <span>{user.name}</span>
-          <button onClick={signOut} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
-        </div>
-      </header>
-      <nav className="main-nav" aria-label="Administration">
-        <NavLink to="/" end>Overview</NavLink>
-        <NavLink to="/users">Users</NavLink>
-        <NavLink to="/projects">Projects</NavLink>
-        <NavLink to="/tasks">Tasks</NavLink>
-        <NavLink to="/reports">Project health</NavLink>
-      </nav>
-      <main className="page">
+    <PlatformLayout user={user} signingOut={signingOut} onSignOut={signOut}>
         {notice && <p className="alert" role="alert">{notice}</p>}
         <Routes>
           <Route index element={<Overview request={request} />} />
-          <Route path="/users" element={<UserList request={request} />} />
+          <Route path="/users" element={<UserList key={location.search} request={request} />} />
           <Route path="/users/:id" element={<UserDetail request={request} />} />
-          <Route path="/projects" element={<ProjectList request={request} />} />
+          <Route path="/projects" element={<ProjectList key={location.search} request={request} />} />
           <Route path="/projects/new" element={<ProjectForm request={request} />} />
           <Route path="/projects/:id" element={<ProjectDetail request={request} />} />
           <Route path="/projects/:id/edit" element={<ProjectEditRoute request={request} />} />
-          <Route path="/tasks" element={<TaskList request={request} />} />
+          <Route path="/tasks" element={<TaskList key={`${location.search}:${location.state?.project?.id ?? ''}`} request={request} />} />
           <Route path="/tasks/new" element={<TaskForm request={request} />} />
           <Route path="/tasks/:id" element={<TaskDetail request={request} />} />
           <Route path="/tasks/:id/edit" element={<TaskEditRoute request={request} />} />
           <Route path="/reports" element={<Reports request={request} />} />
+          <Route path="/adoption" element={<Adoption request={request} />} />
+          <Route path="/subscriptions" element={<Subscriptions request={request} />} />
+          <Route path="/moderation" element={<ModerationList request={request} />} />
+          <Route path="/moderation/:id" element={<ModerationDetail request={request} />} />
           <Route path="*" element={<p className="panel">Page not found.</p>} />
         </Routes>
-      </main>
-    </>
+    </PlatformLayout>
   )
 }
 

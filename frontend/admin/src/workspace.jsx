@@ -34,8 +34,8 @@ export function FormErrors({ error }) {
   return <div className="alert" role="alert"><ul>{messages.map((message) => <li key={message}>{message}</li>)}</ul></div>
 }
 
-export function Progress({ finished, total }) {
-  if (!total) return <span className="muted">No tasks</span>
+export function Progress({ finished, total, emptyLabel = 'No tasks' }) {
+  if (!total) return <span className="muted">{emptyLabel}</span>
   return <div className="progress">
     <progress aria-label="Task completion" max={total} value={finished} />
     <span>{finished} of {total}</span>

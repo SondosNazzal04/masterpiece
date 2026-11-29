@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import GitHubPanel from './GitHubPanel'
 import { formatDate, listPath, useResource } from './resources'
 import { ConfirmAction, Empty, FormErrors, LoadState, Pagination, Progress, Status, Table } from './workspace'
@@ -8,7 +8,8 @@ import UserPicker from './UserPicker'
 const statuses = { active: 'Active', ended: 'Ended' }
 
 export function ProjectList({ request }) {
-  const [filters, setFilters] = useState({ search: '', status: '' })
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState({ search: '', status: '', github: params.get('github') ?? '' })
   const [page, setPage] = useState(1)
   const resource = useResource(request, listPath('/projects', filters, page))
   const message = useLocation().state?.message
@@ -21,8 +22,8 @@ export function ProjectList({ request }) {
 
   return <>
     <div className="page-heading split-heading">
-      <div><h1>Projects</h1><p className="muted">Manage student projects and see how their tasks are progressing.</p></div>
-      <Link className="button primary" to="/projects/new">New project</Link>
+      <div><h1>Projects</h1><p className="muted">Monitor project delivery, teams, and repository adoption across TeamFlow.</p></div>
+      <Link className="button" to="/projects/new">New project</Link>
     </div>
     {message && <p className="notice" role="status">{message}</p>}
     <section className="panel">
@@ -32,15 +33,20 @@ export function ProjectList({ request }) {
           <option value="">All statuses</option>
           {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
+        <label>GitHub<select name="github" value={filters.github} onChange={filter}>
+          <option value="">All projects</option><option value="linked">Repository linked</option><option value="unlinked">No repository linked</option>
+        </select></label>
       </div>
       <LoadState resource={resource} label="Loading projects…">
         {(result) => <>
-          {result.data.length ? <Table headings={['Project', 'Leader', 'Members', 'Deadline', 'Status', 'Progress']}>
+          {result.data.length ? <Table headings={['Project', 'Leader', 'Members', 'Deadline', 'Status', 'Progress', 'GitHub', 'Last task update']}>
             {result.data.map((project) => <tr key={project.id}>
               <td><Link to={`/projects/${project.id}`}>{project.name}</Link></td>
               <td>{project.leader?.name ?? '—'}</td><td>{project.members_count}</td>
               <td>{formatDate(project.deadline)}</td><td><Status value={project.status} /></td>
               <td><Progress finished={project.completed_tasks_count} total={project.tasks_count} /></td>
+              <td><Status value={project.github_connected ? 'linked' : 'unlinked'} /></td>
+              <td>{formatDate(project.tasks_max_updated_at)}</td>
             </tr>)}
           </Table> : <Empty>No projects match these filters.</Empty>}
           <Pagination result={result} setPage={setPage} />
@@ -105,6 +111,7 @@ export function ProjectDetail({ request }) {
               <div><dt>Deadline</dt><dd>{formatDate(project.deadline)}</dd></div>
               <div><dt>Status</dt><dd><Status value={project.status} /></dd></div>
               <div><dt>Task progress</dt><dd><Progress finished={project.completed_tasks_count} total={project.tasks_count} /></dd></div>
+              <div><dt>Last task update</dt><dd>{formatDate(project.tasks_max_updated_at)}</dd></div>
             </dl>
             {project.description && <p className="description">{project.description}</p>}
           </section>
