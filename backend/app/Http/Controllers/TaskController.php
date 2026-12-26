@@ -2,64 +2,67 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Project;
 use App\Models\Task;
+use App\Services\GitHubIssueSync;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TaskController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request, Project $project): JsonResponse
     {
-        //
+        $this->requireMembership($request, $project);
+
+        return response()->json([
+            'members' => $project->members()->orderBy('name')->get(['users.id', 'users.name'])
+                ->makeHidden('pivot'),
+            'tasks' => $project->tasks()->with('assignee:id,name')->latest('id')->get(),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(Request $request, Project $project, GitHubIssueSync $issues): JsonResponse
     {
-        //
+        $this->requireMembership($request, $project);
+        abort_unless($project->created_by === $request->user()->id, 403);
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:10000'],
+            'assignee_id' => ['required', 'integer', Rule::exists('memberships', 'user_id')
+                ->where('project_id', $project->id)],
+        ], ['assignee_id.exists' => 'Choose a member of this project.']);
+
+        $task = $issues->createTask($project, $data);
+        $task = $issues->sync($project, $task)->load('assignee:id,name');
+
+        return response()->json(['task' => $task], 201);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function update(Request $request, Project $project, Task $task): JsonResponse
     {
-        //
+        $this->requireMembership($request, $project);
+        abort_unless($task->assignee_id === $request->user()->id, 403);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['todo', 'progress', 'review', 'done'])],
+        ]);
+        $task->update($data);
+
+        return response()->json(['task' => $task->load('assignee:id,name')]);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Task $task)
+    public function syncGitHubIssue(Request $request, Project $project, Task $task, GitHubIssueSync $issues): JsonResponse
     {
-        //
+        $this->requireMembership($request, $project);
+        abort_unless($project->created_by === $request->user()->id, 403);
+
+        return response()->json(['task' => $issues->sync($project, $task)->load('assignee:id,name')]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Task $task)
+    private function requireMembership(Request $request, Project $project): void
     {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Task $task)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Task $task)
-    {
-        //
+        abort_unless($project->members()->whereKey($request->user()->id)->exists(), 403);
     }
 }

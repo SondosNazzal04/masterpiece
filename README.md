@@ -2,6 +2,53 @@
 
 TeamFlow helps student teams manage project work. The evaluation dashboard is a React app backed by Laravel 12, Sanctum, and MySQL or MariaDB.
 
+## Run the student task board locally
+
+Configure Laravel as described below. With a local database and `APP_ENV=local`, run:
+
+```powershell
+cd backend
+php artisan migrate
+php artisan teamflow:student-demo
+php artisan serve --host=127.0.0.1
+```
+
+Run the demo command once per database and save the generated password. Both demo accounts use that password. The command creates one shared project and preserves existing accounts on subsequent runs.
+
+In a second terminal from the repository root:
+
+```powershell
+cd frontend/student/react
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open the Vite address printed in the terminal. The app proxies `/api` to Laravel at `http://127.0.0.1:8000`. Set `TEAMFLOW_API_TARGET` in the Vite process if Laravel is running elsewhere.
+
+1. Sign in as `lead@teamflow-board.test`, open **[Demo] Student Task Board**, and create a task assigned to **Demo Teammate**.
+2. Sign out and sign in as `member@teamflow-board.test`. Change the task to **In Progress**, then **Done**.
+3. Refresh the board to verify the task remains done. Sign back in as the lead to see the same status.
+
+Laravel restricts the board to project members, task creation to the project lead, and status changes to the assigned member. The board also shows the existing **In Review** status.
+
+### Demo project creation and AI task suggestions
+
+1. Sign in as the lead and open **Projects**. Create a project with a concrete description and an optional GitHub repository URL.
+2. Invite the demo teammate by email or username (`teamflow-board-member`). Sign in as the teammate and select **Accept** under **Invitations**.
+3. Sign back in as the lead, select the new project, and choose **Open Board**. Below **Create task**, select **Suggest tasks**. This uses the same local Ollama configuration described below. Ollama must be running with the configured model installed.
+4. Choose an assignee for a draft, then select **Approve and add to Board**. Select **Decline suggestion** on a draft you want to skip.
+5. Confirm the approved task appears in **To Do**, then create another task manually.
+
+Invitations are delivered inside TeamFlow to existing accounts. The GitHub URL is saved with the project. AI drafts use the description and recent task titles, and only an approved draft becomes a Board task.
+
+### Create GitHub issues from Board tasks
+
+1. On GitHub, enable Issues for your repository and create a fine-grained personal access token scoped to that repository with **Issues → Read and write** permission. [GitHub issue permissions](https://docs.github.com/en/rest/issues/issues#create-an-issue)
+2. Sign in as the project lead. Open **Projects**, select the project, and enter the repository URL and token under **GitHub Issues**. Select **Save GitHub connection**. Laravel stores the token encrypted for that project.
+3. Open **Board**. Create a task or approve an AI draft. The task card displays the issue link once GitHub confirms creation.
+
+GitHub receives the task title and description. If syncing fails, TeamFlow keeps the task and shows a retry action to the lead. When GitHub may have received the original request, retry looks for that issue before linking it. The Board's existing tasks are kept as they are.
+
 ## Run the admin dashboard locally
 
 Use `backend/.env` to configure a local MySQL or MariaDB database. For a new checkout, install Composer dependencies, copy `.env.example` to `.env`, and run `php artisan key:generate` before the commands below. Keep the existing `.env` and app key on an existing installation.

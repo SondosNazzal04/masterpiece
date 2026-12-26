@@ -26,11 +26,14 @@ class Task extends Model
         'due_date',
     ];
 
+    protected $hidden = ['github_issue_repository', 'github_issue_key', 'github_issue_unconfirmed'];
+
     protected function casts(): array
     {
         return [
             'due_date' => 'date',
             'difficulty' => 'integer',
+            'github_issue_unconfirmed' => 'boolean',
         ];
     }
 

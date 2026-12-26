@@ -1,0 +1,67 @@
+.projects-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.project-panel {
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #ded9d1;
+  border-radius: .7rem;
+  overflow-wrap: anywhere;
+}
+
+.project-heading-row, .project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .65rem;
+}
+
+.project-heading-row {
+  justify-content: space-between;
+}
+
+.project-description {
+  white-space: pre-wrap;
+}
+
+.project-members {
+  margin: 0 0 .75rem;
+  padding-left: 1.25rem;
+}
+
+.project-item {
+  padding: .85rem 0;
+  border-top: 1px solid #ded9d1;
+}
+
+.projects-page > .project-picker {
+  margin: 0;
+}
+
+.project-secondary {
+  background: white;
+  color: #175c4e;
+}
+
+.project-panel a {
+  color: #175c4e;
+}
+
+.project-github {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #ded9d1;
+}
+
+@media (max-width: 1000px) {
+  .projects-grid { grid-template-columns: 1fr; }
+}

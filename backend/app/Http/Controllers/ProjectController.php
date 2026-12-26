@@ -3,14 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Services\GitHubActivity;
+use App\Services\GitHubIssueSync;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ProjectController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
         $projects = $request->user()->projects;
@@ -20,24 +20,17 @@ class ProjectController extends Controller
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:10000',
             'deadline' => 'nullable|date',
+            'github_url' => ['nullable', 'string', 'max:255', function ($attribute, $value, $fail) {
+                if (GitHubActivity::repository($value) === null) {
+                    $fail('Enter a GitHub repository URL such as https://github.com/owner/repo.');
+                }
+            }],
         ]);
 
         $project = DB::transaction(function () use ($request, $validated) {
@@ -55,39 +48,51 @@ class ProjectController extends Controller
 
         return response()->json([
             'message' => 'Project created successfully',
-            'project' => $project
+            'project' => $project->makeVisible('github_url')
         ], 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Project $project)
+    public function show(Request $request, Project $project)
     {
-        //
+        $userId = $request->user()->id;
+        abort_unless($project->members()->whereKey($userId)->exists(), 403);
+
+        return response()->json([
+            'project' => $project->makeVisible('github_url'),
+            'github_issues_configured' => $project->github_issue_repository !== null
+                && $project->github_issue_repository === GitHubIssueSync::repository($project->github_url)
+                && $project->getRawOriginal('github_issue_token') !== null,
+            'members' => $project->members()->orderBy('name')->get(['users.id', 'users.name', 'users.username'])
+                ->makeHidden('pivot'),
+            'suggestions' => $project->created_by === $userId
+                ? $project->taskSuggestions()->latest('id')->get()
+                : [],
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Project $project)
+    public function connectGitHub(Request $request, Project $project)
     {
-        //
-    }
+        $userId = $request->user()->id;
+        abort_unless($userId === $project->created_by && $project->members()->whereKey($userId)->exists(), 403);
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Project $project)
-    {
-        //
-    }
+        $data = $request->validate([
+            'github_url' => ['required', 'string', 'max:255'],
+            'github_token' => ['required', 'string', 'max:255', 'regex:/\Agithub_pat_[A-Za-z0-9_]+\z/'],
+        ], ['github_token.regex' => 'Enter a fine-grained GitHub token beginning with github_pat_.']);
+        $repository = GitHubIssueSync::repository($data['github_url']);
+        if (! $repository) {
+            throw ValidationException::withMessages(['github_url' => 'Enter a GitHub repository URL such as https://github.com/owner/repo.']);
+        }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Project $project)
-    {
-        //
+        $project->forceFill([
+            'github_url' => $data['github_url'],
+            'github_issue_repository' => $repository,
+            'github_issue_token' => $data['github_token'],
+        ])->save();
+
+        return response()->json([
+            'project' => $project->makeVisible('github_url'),
+            'github_issues_configured' => true,
+        ]);
     }
 }

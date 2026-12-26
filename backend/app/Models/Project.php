@@ -26,12 +26,13 @@ class Project extends Model
         'github_url',
     ];
 
-    protected $hidden = ['github_url'];
+    protected $hidden = ['github_url', 'github_issue_token', 'github_issue_repository'];
 
     protected function casts(): array
     {
         return [
             'deadline' => 'date',
+            'github_issue_token' => 'encrypted',
         ];
     }
 
@@ -55,6 +56,11 @@ class Project extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    public function taskSuggestions(): HasMany
+    {
+        return $this->hasMany(TaskSuggestion::class);
     }
 
     public function scopeWithProgress(Builder $query): Builder

@@ -13,6 +13,9 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectInvitationController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskSuggestionController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +31,22 @@ Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function 
     Route::get('/user', [AuthController::class, 'user']);
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store']);
+    Route::get('/projects/{project}', [ProjectController::class, 'show']);
+    Route::put('/projects/{project}/github-issues', [ProjectController::class, 'connectGitHub'])
+        ->middleware('throttle:12,1,project-github-connection');
+    Route::get('/project-invitations', [ProjectInvitationController::class, 'index']);
+    Route::post('/projects/{project}/invitations', [ProjectInvitationController::class, 'store'])
+        ->middleware('throttle:20,1,project-invite');
+    Route::patch('/project-invitations/{invitation}', [ProjectInvitationController::class, 'update']);
+    Route::post('/projects/{project}/task-suggestions', [TaskSuggestionController::class, 'store'])
+        ->middleware('throttle:4,1,task-suggestion');
+    Route::patch('/projects/{project}/task-suggestions/{taskSuggestion}', [TaskSuggestionController::class, 'update'])
+        ->scopeBindings();
+    Route::get('/projects/{project}/tasks', [TaskController::class, 'index']);
+    Route::post('/projects/{project}/tasks', [TaskController::class, 'store']);
+    Route::patch('/projects/{project}/tasks/{task}', [TaskController::class, 'update'])->scopeBindings();
+    Route::post('/projects/{project}/tasks/{task}/github-issue', [TaskController::class, 'syncGitHubIssue'])
+        ->scopeBindings()->middleware('throttle:12,1,task-github-issue');
     Route::post('/content-reports', [ContentReportController::class, 'store'])->middleware('throttle:8,1,content-reports');
     Route::get('/moderation/warnings', [ContentReportController::class, 'warnings']);
 });
