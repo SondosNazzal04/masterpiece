@@ -9,11 +9,11 @@ Configure Laravel as described below. With a local database and `APP_ENV=local`,
 ```powershell
 cd backend
 php artisan migrate
-php artisan teamflow:student-demo
+php artisan db:seed
 php artisan serve --host=127.0.0.1
 ```
 
-Run the demo command once per database and save the generated password. Both demo accounts use that password. The command creates one shared project and preserves existing accounts on subsequent runs.
+The local seeder prompts for a shared password for eight student accounts. It adds four projects with members, 24 tasks, and task checklists. Rerunning it preserves edits to the seeded records and leaves existing accounts and projects intact.
 
 In a second terminal from the repository root:
 
@@ -25,16 +25,16 @@ npm.cmd run dev
 
 Open [TeamFlow](http://localhost:5173/) and sign in to see **Overview**, which shows progress and workload for the selected project. The app proxies `/api` to Laravel at `http://127.0.0.1:8000`. Set `TEAMFLOW_API_TARGET` in the Vite process if Laravel is running elsewhere.
 
-1. Sign in as `lead@teamflow-board.test`, select **[Demo] Student Task Board**, and use **Open Board**. Expand **Create task** and assign a task to **Demo Teammate**.
-2. Sign out and sign in as `member@teamflow-board.test`. Change the task to **In Progress**, then **Done**.
+1. Sign in as `aisha.mansour@teamflow.test`, select **Campus Room Booking**, and use **Open Board**. Expand **Create task** and assign a task to **Omar Saleh**.
+2. Sign out and sign in as `omar.saleh@teamflow.test`. Change the task to **In Progress**, then **Done**.
 3. Refresh the board to verify the task remains done. Sign back in as the lead to see the same status.
 
 Laravel restricts the board to project members, task creation to the project lead, and status changes to the assigned member. The board also shows the existing **In Review** status.
 
-### Demo project creation and AI task suggestions
+### Project creation and AI task suggestions
 
 1. Sign in as the lead and open **Projects**. Create a project with a concrete description and an optional GitHub repository URL.
-2. Invite the demo teammate by email or username (`teamflow-board-member`). Sign in as the teammate and select **Accept** under **Invitations**.
+2. Invite a teammate by email or username (`omar-saleh`). Sign in as the teammate and select **Accept** under **Invitations**.
 3. Sign back in as the lead, select the new project, and choose **Open Board**. Expand **AI task suggestions** and select **Suggest tasks**. This uses the same local Ollama configuration described below. Ollama must be running with the configured model installed.
 4. Choose an assignee for a draft, then select **Approve and add to Board**. Select **Decline suggestion** on a draft you want to skip.
 5. Confirm the approved task appears in **To Do**, then create another task manually.
@@ -47,6 +47,8 @@ Invitations are delivered inside TeamFlow to existing accounts. The GitHub URL i
 2. In TeamFlow, sign in with the account that will lead the project. Open **Settings → GitHub Issues** and add a named token. Choose a repository from a project you lead, or enter a GitHub owner for a token covering multiple repositories under that owner. A repository-specific token takes precedence. TeamFlow stores tokens encrypted for your account and lets you remove them individually.
 3. Add the repository URL when creating the project, or open the Board of an existing project with a saved URL. Create a task or approve an AI draft. The task card displays the issue link once GitHub confirms creation.
 4. You can skip GitHub setup and create tasks as usual. The first task that needs GitHub setup shows a link to **Settings**. After saving a token, return to the Board and select **Retry GitHub issue** on the task.
+
+Seeded projects start without repository URLs. To connect one, open the project in **Admin → Projects**, select **Edit**, and save your real GitHub repository URL. Then sign in as the project lead to add the token in **Settings → GitHub Issues**.
 
 GitHub receives the task title and description. If syncing fails, TeamFlow keeps the task and shows a retry action to the lead. When GitHub may have received the original request, retry looks for that issue before linking it. An existing server or project token can still be used as a fallback.
 
@@ -62,7 +64,7 @@ In the backend terminal:
 cd backend
 php artisan migrate
 php artisan teamflow:admin
-php artisan teamflow:demo   # Optional, adds labeled sample records
+php artisan db:seed         # Optional, loads the local starter workspace
 php artisan serve --host=127.0.0.1
 ```
 
