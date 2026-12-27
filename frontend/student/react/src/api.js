@@ -1,5 +1,3 @@
-export const sessionKey = 'teamflow-student-token'
-
 export async function api(path, token, { method = 'GET', body } = {}) {
   const response = await fetch('/api' + path, {
     method,

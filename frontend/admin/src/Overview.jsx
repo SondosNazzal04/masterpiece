@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { adminFeatures } from './admin-features'
 import { LoadState, Status, Table } from './workspace'
 import { formatDate, useResource } from './resources'
 
@@ -9,10 +10,13 @@ export default function Overview({ request }) {
   const overview = useResource(request, '/overview')
 
   return <>
-    <div className="page-heading platform-heading">
-      <h1>Platform overview</h1>
-      <p className="muted">Track adoption, project delivery, and work that needs attention across TeamFlow.</p>
-    </div>
+    <header className="page-heading platform-heading overview-banner">
+      <div>
+        <h1>Platform overview</h1>
+        <p>Track adoption, project delivery, and work that needs attention across TeamFlow.</p>
+      </div>
+      <Link className="button overview-action" to="/reports">Open project health <span aria-hidden="true">↗</span></Link>
+    </header>
     <LoadState resource={overview} label="Loading platform overview…">
       {({ stats, activity, plans, recent_users: users, recent_projects: projects }) => <>
         <section className="metrics platform-metrics" aria-label="Platform statistics">
@@ -27,11 +31,13 @@ export default function Overview({ request }) {
             <h2>Operations</h2>
             <dl className="signal-list">
               <div><dt><Link to="/tasks?attention=overdue">Overdue tasks</Link></dt><dd className={stats.overdue_tasks ? 'signal-warn' : ''}>{stats.overdue_tasks}</dd></div>
-              <div><dt><Link to="/tasks?attention=blocked">Open blockers</Link></dt><dd className={stats.open_blockers ? 'signal-warn' : ''}>{stats.open_blockers}</dd></div>
+              {adminFeatures.blockers && <div><dt><Link to="/tasks?attention=blocked">Open blockers</Link></dt><dd className={stats.open_blockers ? 'signal-warn' : ''}>{stats.open_blockers}</dd></div>}
               <div><dt><Link to="/projects?github=linked">Projects with GitHub</Link></dt><dd>{stats.github_projects}</dd></div>
-              <div><dt><Link to="/subscriptions">Premium access</Link></dt><dd>{plans.premium_users}</dd></div>
-              <div><dt><Link to="/users?plan=free">Free accounts</Link></dt><dd>{plans.free_users}</dd></div>
-              <div><dt><Link to="/moderation">Pending reports</Link></dt><dd className={stats.pending_reports ? 'signal-warn' : ''}>{stats.pending_reports}</dd></div>
+              {adminFeatures.subscriptions && <>
+                <div><dt><Link to="/subscriptions">Premium access</Link></dt><dd>{plans.premium_users}</dd></div>
+                <div><dt><Link to="/users?plan=free">Free accounts</Link></dt><dd>{plans.free_users}</dd></div>
+              </>}
+              {adminFeatures.moderation && <div><dt><Link to="/moderation">Pending reports</Link></dt><dd className={stats.pending_reports ? 'signal-warn' : ''}>{stats.pending_reports}</dd></div>}
             </dl>
           </section>
         </div>
@@ -68,23 +74,30 @@ function Metric({ label, value, hint, icon }) {
 }
 
 function ActivityChart({ activity }) {
-  const scale = Math.max(1, ...activity.flatMap((entry) => [entry.registrations, entry.projects]))
+  const maxCount = Math.max(1, ...activity.flatMap((entry) => [entry.registrations, entry.projects]))
+  const interval = Math.ceil(maxCount / 4)
+  const scale = interval * 4
   return <section className="panel chart-panel">
     <div className="section-heading">
       <div><h2>Platform activity</h2><p className="muted">Registrations and projects created over 7 days</p></div>
     </div>
     <div className="chart-legend"><span>Registrations</span><span>Projects created</span></div>
-    <div className="activity-chart">
-      {activity.map(({ date, registrations, projects }) => {
-        const title = `${formatDate(date)} · ${registrations} registrations · ${projects} projects created`
-        return <div className="chart-day" key={date} title={title} role="img" aria-label={title}>
-          <div className="chart-bars" aria-hidden="true">
-            <i className="registration-bar" style={{ height: `${registrations / scale * 100}%` }} />
-            <i className="project-bar" style={{ height: `${projects / scale * 100}%` }} />
+    <div className="activity-chart-frame">
+      <div className="chart-axis" aria-hidden="true">
+        {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{tick * interval}</span>)}
+      </div>
+      <div className="activity-chart">
+        {activity.map(({ date, registrations, projects }) => {
+          const title = `${formatDate(date)} · ${registrations} registrations · ${projects} projects created`
+          return <div className="chart-day" key={date} title={title} role="img" aria-label={title}>
+            <div className="chart-bars" aria-hidden="true">
+              <i className="registration-bar" style={{ height: `${registrations / scale * 100}%` }} />
+              <i className="project-bar" style={{ height: `${projects / scale * 100}%` }} />
+            </div>
+            <small aria-hidden="true">{dayName.format(new Date(`${date}T12:00:00`))}</small>
           </div>
-          <small aria-hidden="true">{dayName.format(new Date(`${date}T12:00:00`))}</small>
-        </div>
-      })}
+        })}
+      </div>
     </div>
     {activity.every((day) => !day.registrations && !day.projects) && <p className="muted chart-empty">No registrations or project starts in this period.</p>}
   </section>

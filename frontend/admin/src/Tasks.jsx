@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { adminFeatures } from './admin-features'
 import ProjectPicker from './ProjectPicker'
 import UserPicker from './UserPicker'
 import { formatDate, listPath, useResource } from './resources'
@@ -15,7 +16,11 @@ function Options({ items }) {
 export function TaskList({ request }) {
   const location = useLocation()
   const [params] = useSearchParams()
-  const [filters, setFilters] = useState({ search: '', status: '', priority: '', attention: params.get('attention') ?? '' })
+  const attention = params.get('attention')
+  const [filters, setFilters] = useState({
+    search: '', status: '', priority: '',
+    attention: attention === 'overdue' || (adminFeatures.blockers && attention === 'blocked') ? attention : '',
+  })
   const [project, setProject] = useState(location.state?.project ?? null)
   const [assignee, setAssignee] = useState(null)
   const [page, setPage] = useState(1)
@@ -42,7 +47,8 @@ export function TaskList({ request }) {
           <option value="">All statuses</option><Options items={statuses} />
         </select></label>
         <label>Attention<select name="attention" value={filters.attention} onChange={filter}>
-          <option value="">All tasks</option><option value="overdue">Overdue</option><option value="blocked">Open blocker</option>
+          <option value="">All tasks</option><option value="overdue">Overdue</option>
+          {adminFeatures.blockers && <option value="blocked">Open blocker</option>}
         </select></label>
         <label>Priority<select name="priority" value={filters.priority} onChange={filter}>
           <option value="">All priorities</option><Options items={priorities} />
@@ -57,12 +63,13 @@ export function TaskList({ request }) {
       </details>
       <LoadState resource={resource} label="Loading tasks…">
         {(result) => <>
-          {result.data.length ? <Table headings={['Task', 'Project', 'Assignee', 'Status', 'Priority', 'Due date', 'Open blockers']}>
+          {result.data.length ? <Table headings={['Task', 'Project', 'Assignee', 'Status', 'Priority', 'Due date', ...(adminFeatures.blockers ? ['Open blockers'] : [])]}>
             {result.data.map((task) => <tr key={task.id}>
               <td><Link to={`/tasks/${task.id}`}>{task.title}</Link></td>
               <td><Link to={`/projects/${task.project.id}`}>{task.project.name}</Link></td>
               <td>{task.assignee?.name ?? 'Unassigned'}</td><td><Status value={task.status} /></td>
-              <td><Status value={task.priority} /></td><td>{formatDate(task.due_date)}</td><td>{task.open_blockers_count}</td>
+              <td><Status value={task.priority} /></td><td>{formatDate(task.due_date)}</td>
+              {adminFeatures.blockers && <td>{task.open_blockers_count}</td>}
             </tr>)}
           </Table> : <Empty>No tasks match these filters.</Empty>}
           <Pagination result={result} setPage={setPage} />
@@ -115,7 +122,7 @@ export function TaskDetail({ request }) {
             <button className="danger-outline" onClick={() => setDeleting(true)}>Delete task</button>
           </div>
         </div>
-        <div className="two-panels">
+        <div className={adminFeatures.blockers ? 'two-panels' : 'form-panel'}>
           <section className="panel">
             <h2>Task details</h2>
             <dl className="details">
@@ -136,7 +143,7 @@ export function TaskDetail({ request }) {
               <FormErrors error={error} />
             </form>
           </section>
-          <section className="panel">
+          {adminFeatures.blockers && <section className="panel">
             <h2>Blockers</h2>
             {task.blockers.length ? <Table headings={['Blocker', 'Status']}>
               {task.blockers.map((blocker) => <tr key={blocker.id}>
@@ -144,11 +151,11 @@ export function TaskDetail({ request }) {
                 <td><Status value={blocker.status} /></td>
               </tr>)}
             </Table> : <Empty>No blockers reported.</Empty>}
-          </section>
+          </section>}
         </div>
         {deleting && <ConfirmAction title="Delete task" action="Delete task" danger
           onCancel={() => setDeleting(false)} onConfirm={deleteTask}>
-          Delete {task.title}? This also deletes its blockers and checklist.
+          Delete {task.title}? This also deletes its related records.
         </ConfirmAction>}
       </>}
     </LoadState>

@@ -6,8 +6,9 @@ export default defineConfig(({ mode }) => {
   const proxy = { '/api': { target, changeOrigin: true } }
 
   return {
+    base: '/admin/',
     plugins: [react()],
-    server: { proxy },
-    preview: { proxy },
+    server: { port: 5174, strictPort: true, proxy },
+    preview: { port: 4174, strictPort: true, proxy },
   }
 })

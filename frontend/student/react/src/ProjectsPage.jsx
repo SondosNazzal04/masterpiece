@@ -56,7 +56,9 @@ function Invitations({ request, onJoin }) {
 
 function ProjectDetails({ project, user, request }) {
   const endpoint = '/projects/' + project.id
+  const isLead = project.created_by === user.id
   const [details, setDetails] = useState(null)
+  const [savedTeammates, setSavedTeammates] = useState([])
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -70,6 +72,16 @@ function ProjectDetails({ project, user, request }) {
     )
     return () => { live = false }
   }, [request, endpoint, attempt])
+
+  useEffect(() => {
+    if (!isLead) return
+    let live = true
+    request('/user/connections').then(
+      (data) => { if (live) setSavedTeammates(data.connections) },
+      () => { if (live) setSavedTeammates([]) },
+    )
+    return () => { live = false }
+  }, [request, isLead])
 
   async function invite(event) {
     event.preventDefault()
@@ -89,25 +101,6 @@ function ProjectDetails({ project, user, request }) {
     }
   }
 
-  async function connectGitHub(event) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const body = Object.fromEntries(new FormData(form))
-    setError('')
-    setNotice('')
-    setPending(true)
-    try {
-      const connection = await request(endpoint + '/github-issues', { method: 'PUT', body })
-      form.elements.github_token.value = ''
-      setDetails((previous) => ({ ...previous, ...connection }))
-      setNotice('GitHub credentials saved.')
-    } catch (failure) {
-      setError(failure.message)
-    } finally {
-      setPending(false)
-    }
-  }
-
   if (!details) {
     return error ? (
       <div>
@@ -120,13 +113,12 @@ function ProjectDetails({ project, user, request }) {
   const repository = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(details.project.github_url ?? '')
     ? details.project.github_url
     : null
-  const isLead = project.created_by === user.id
 
   return (
     <section className="project-panel">
       <div className="project-heading-row">
         <h2>{project.name}</h2>
-        <a href={'/?project=' + project.id}>Open Board</a>
+        <a href={'/board?project=' + project.id}>Open Board</a>
       </div>
       {project.description && <p className="project-description">{project.description}</p>}
       {repository && <p><a href={repository} target="_blank" rel="noreferrer">GitHub repository</a></p>}
@@ -139,25 +131,14 @@ function ProjectDetails({ project, user, request }) {
       {isLead && (
         <>
           <form className="project-invite" onSubmit={invite}>
-            <label>Invite by email or username <input name="identifier" required maxLength={255} /></label>
+            <label>Invite by email or username
+              <input name="identifier" required maxLength={255} list="saved-teammates" />
+            </label>
+            <datalist id="saved-teammates">
+              {savedTeammates.map((member) => <option key={member.id} value={member.username} label={member.name} />)}
+            </datalist>
             <button disabled={pending}>Send invitation</button>
           </form>
-          <section className="project-github">
-            <h3>GitHub Issues</h3>
-            <p>{details.github_issues_configured
-              ? 'GitHub credentials are saved for this repository.'
-              : 'Use a fine-grained token for this repository with Issues read and write access.'}</p>
-            <form onSubmit={connectGitHub} autoComplete="off">
-              <label>Repository URL
-                <input name="github_url" type="url" required maxLength={255} defaultValue={repository ?? ''} />
-              </label>
-              <label>GitHub token
-                <input name="github_token" type="password" autoComplete="new-password" required maxLength={255}
-                  pattern="github_pat_[A-Za-z0-9_]+" title="Fine-grained GitHub token beginning with github_pat_." />
-              </label>
-              <button disabled={pending}>Save GitHub connection</button>
-            </form>
-          </section>
           {error && <p role="alert">{error}</p>}
           {notice && <p role="status">{notice}</p>}
         </>
@@ -195,8 +176,25 @@ export default function ProjectsPage({ request, projects, user, project, onSelec
           <form onSubmit={create}>
             <label>Project name<input name="name" required maxLength={255} /></label>
             <label>Description<textarea name="description" required rows={4} maxLength={10000} /></label>
-            <label>GitHub repository URL<input type="url" name="github_url" maxLength={255}
-              placeholder="https://github.com/owner/repo" /></label>
+            <label>GitHub repository URL (optional)
+              <input type="url" name="github_url" maxLength={255} placeholder="https://github.com/owner/repo" />
+            </label>
+            <details className="project-github-help">
+              <summary>GitHub setup for automatic issues</summary>
+              <p>A personal access token is a secret that lets TeamFlow create issues on your behalf. TeamFlow uses the repository URL above.</p>
+              <ol>
+                <li>
+                  Enable Issues for your repository and create a fine-grained token. Under repository access,
+                  select that repository and grant <strong>Issues: Read and write</strong>.
+                  {' '}<a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token"
+                    target="_blank" rel="noreferrer">GitHub token tutorial</a>
+                </li>
+                <li>
+                  Save a token for the repository or its owner under <a href="/settings#github-issues">Settings → GitHub Issues</a>.
+                  You can create the project and finish GitHub setup later.
+                </li>
+              </ol>
+            </details>
             {error && <p role="alert">{error}</p>}
             <button disabled={pending}>{pending ? 'Creating project…' : 'Create project'}</button>
           </form>

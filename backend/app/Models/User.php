@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,6 +39,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'github_issue_token',
+        'github_setup_skipped',
     ];
 
     /**
@@ -50,7 +53,35 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'github_issue_token' => 'encrypted',
+            'github_setup_skipped' => 'boolean',
         ];
+    }
+
+    public function githubIssueSetup(): array
+    {
+        return [
+            'token_saved' => $this->getRawOriginal('github_issue_token') !== null || $this->githubIssueTokens()->exists(),
+            'setup_skipped' => (bool) $this->github_setup_skipped,
+            'server_configured' => $this->id === config('services.github_issues.lead_id')
+                && filled(config('services.github_issues.token')),
+        ];
+    }
+
+    public function scopeMatchesActiveIdentifier(Builder $query, string $identifier): Builder
+    {
+        return $query->where('status', 'active')->where(fn (Builder $accounts) => $accounts
+            ->where('email', $identifier)->orWhere('username', $identifier));
+    }
+
+    public function githubIssueTokens(): HasMany
+    {
+        return $this->hasMany(GitHubIssueToken::class);
+    }
+
+    public function connections(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'user_connections', 'user_id', 'connection_id');
     }
 
     public function createdProjects(): HasMany

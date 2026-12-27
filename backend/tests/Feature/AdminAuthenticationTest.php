@@ -35,6 +35,38 @@ class AdminAuthenticationTest extends TestCase
         $this->getJson('/api/admin/user', $headers)->assertUnauthorized();
     }
 
+    public function test_shared_login_issues_an_expiring_admin_session(): void
+    {
+        $this->freezeTime();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->postJson('/api/login', ['email' => $admin->email, 'password' => 'password'])
+            ->assertOk()->assertJsonPath('user.role', 'admin');
+        $headers = ['Authorization' => 'Bearer '.$response->json('token')];
+
+        $this->assertSame(now()->addHours(8)->timestamp, $admin->tokens()->sole()->expires_at->timestamp);
+        $this->getJson('/api/admin/overview', $headers)->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/logout', [], $headers)->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/admin/overview', $headers)->assertUnauthorized();
+    }
+
+    public function test_public_registration_only_creates_student_accounts(): void
+    {
+        $response = $this->postJson('/api/register', [
+            'name' => 'Demo Student',
+            'username' => 'demo-student',
+            'email' => 'demo-student@example.test',
+            'password' => 'student-password',
+            'password_confirmation' => 'student-password',
+            'role' => 'admin',
+        ])->assertCreated()->assertJsonPath('user.role', 'user');
+
+        $this->getJson('/api/admin/overview', ['Authorization' => 'Bearer '.$response->json('token')])
+            ->assertForbidden();
+    }
+
     public function test_bad_credentials_are_rejected_without_a_token(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

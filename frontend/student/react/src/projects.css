@@ -11,10 +11,11 @@
 }
 
 .project-panel {
-  padding: 1rem;
-  background: #fff;
-  border: 1px solid #ded9d1;
-  border-radius: .7rem;
+  padding: 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
   overflow-wrap: anywhere;
 }
 
@@ -40,7 +41,7 @@
 
 .project-item {
   padding: .85rem 0;
-  border-top: 1px solid #ded9d1;
+  border-top: 1px solid var(--line);
 }
 
 .projects-page > .project-picker {
@@ -56,10 +57,21 @@
   color: #175c4e;
 }
 
-.project-github {
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid #ded9d1;
+.project-github-help summary {
+  color: #175c4e;
+  cursor: pointer;
+}
+
+.project-github-help[open] summary {
+  margin-bottom: .65rem;
+}
+
+.project-github-help ol {
+  padding-left: 1.4rem;
+}
+
+.project-github-help li + li {
+  margin-top: .5rem;
 }
 
 @media (max-width: 1000px) {

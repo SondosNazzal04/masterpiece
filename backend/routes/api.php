@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdoptionController;
 use App\Http\Controllers\Admin\GitHubController;
 use App\Http\Controllers\Admin\ModerationController;
@@ -10,6 +9,9 @@ use App\Http\Controllers\Admin\ProjectHealthController;
 use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\TaskController as AdminTaskController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AccountConnectionController;
+use App\Http\Controllers\AccountGitHubController;
+use App\Http\Controllers\AccountProfileController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\ProjectController;
@@ -21,7 +23,7 @@ use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1,teamflow-login');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -29,11 +31,20 @@ Route::middleware('auth:sanctum')->group(function () {
 
 Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
+    Route::patch('/user/profile', [AccountProfileController::class, 'update']);
+    Route::get('/user/connections', [AccountConnectionController::class, 'index']);
+    Route::post('/user/connections', [AccountConnectionController::class, 'store'])
+        ->middleware('throttle:20,1,account-connections');
+    Route::delete('/user/connections/{connection}', [AccountConnectionController::class, 'destroy'])->whereNumber('connection');
+    Route::patch('/user/github-issues', [AccountGitHubController::class, 'update'])
+        ->middleware('throttle:10,1,account-github-issues');
+    Route::get('/user/github-tokens', [AccountGitHubController::class, 'index']);
+    Route::post('/user/github-tokens', [AccountGitHubController::class, 'store'])
+        ->middleware('throttle:10,1,account-github-tokens');
+    Route::delete('/user/github-tokens/{token}', [AccountGitHubController::class, 'destroy'])->whereNumber('token');
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store']);
     Route::get('/projects/{project}', [ProjectController::class, 'show']);
-    Route::put('/projects/{project}/github-issues', [ProjectController::class, 'connectGitHub'])
-        ->middleware('throttle:12,1,project-github-connection');
     Route::get('/project-invitations', [ProjectInvitationController::class, 'index']);
     Route::post('/projects/{project}/invitations', [ProjectInvitationController::class, 'store'])
         ->middleware('throttle:20,1,project-invite');
@@ -52,7 +63,7 @@ Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function 
 });
 
 Route::prefix('admin')->group(function () {
-    Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/login', [AuthController::class, 'adminLogin'])->middleware('throttle:10,1,teamflow-login');
 
     Route::middleware(['auth:sanctum', EnsureActiveAccount::class, EnsureAdmin::class])->group(function () {
         Route::get('/user', [AuthController::class, 'user']);

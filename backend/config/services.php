@@ -33,6 +33,11 @@ return [
         'model' => env('OLLAMA_MODEL', 'qwen3.5:4b'),
     ],
 
+    'github_issues' => [
+        'token' => env('GITHUB_ISSUES_TOKEN'),
+        'lead_id' => (int) env('GITHUB_ISSUES_LEAD_ID', 0),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

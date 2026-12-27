@@ -1,48 +1,14 @@
 import { useEffect, useState } from 'react'
-import { api, sessionKey } from './api'
+import { clearSession, readSession, saveSession } from '../../../session'
+import AccountSettings from './AccountSettings'
+import { api } from './api'
+import AuthScreen from './AuthScreen'
+import Overview from './Overview'
 import ProjectsPage from './ProjectsPage'
 import StudentLayout from './StudentLayout'
 import TaskSuggestions from './TaskSuggestions'
+import { taskStatuses as statuses } from './task-statuses'
 import './styles.css'
-
-const statuses = [
-  ['todo', 'To Do'],
-  ['progress', 'In Progress'],
-  ['review', 'In Review'],
-  ['done', 'Done'],
-]
-
-function SignIn({ onSignIn }) {
-  const [error, setError] = useState('')
-  const [pending, setPending] = useState(false)
-
-  async function submit(event) {
-    event.preventDefault()
-    setPending(true)
-    setError('')
-    const fields = Object.fromEntries(new FormData(event.currentTarget))
-    try {
-      const { token } = await api('/login', null, { method: 'POST', body: fields })
-      onSignIn(token)
-    } catch (failure) {
-      setError(failure.message)
-    } finally {
-      setPending(false)
-    }
-  }
-
-  return (
-    <main className="sign-in">
-      <h1>Sign in</h1>
-      <form onSubmit={submit}>
-        <label>Email<input type="email" name="email" autoComplete="username" required /></label>
-        <label>Password<input type="password" name="password" autoComplete="current-password" required /></label>
-        {error && <p role="alert">{error}</p>}
-        <button disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
-      </form>
-    </main>
-  )
-}
 
 function Board({ project, user, request }) {
   const [board, setBoard] = useState(null)
@@ -51,8 +17,11 @@ function Board({ project, user, request }) {
   const [syncingTask, setSyncingTask] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const [feedback, setFeedback] = useState('')
+  const [showGitHubReminder, setShowGitHubReminder] = useState(false)
   const path = '/projects/' + project.id + '/tasks'
+  const settingsPath = '/settings?project=' + project.id
   const isLead = project.created_by === user.id
+  const githubConfigured = board?.github_issue_configured
 
   useEffect(() => {
     let current = true
@@ -75,6 +44,7 @@ function Board({ project, user, request }) {
           ? [task, ...previous.tasks]
           : previous.tasks.map((item) => item.id === task.id ? task : item),
       }))
+      if (method === 'POST') remindAboutGitHub(task)
       setFeedback(method === 'POST' ? 'Task created.' : 'Task status saved.')
       return true
     } catch (failure) {
@@ -93,10 +63,17 @@ function Board({ project, user, request }) {
   }
 
   function addApprovedTask(task) {
+    remindAboutGitHub(task)
     setBoard((previous) => ({
       ...previous,
       tasks: [task, ...previous.tasks.filter((item) => item.id !== task.id)],
     }))
+  }
+
+  function remindAboutGitHub(task) {
+    if (task.github_issue_needs_setup && !board.tasks.some((item) => item.github_issue_needs_setup)) {
+      setShowGitHubReminder(true)
+    }
   }
 
   async function retryIssue(taskId) {
@@ -131,8 +108,8 @@ function Board({ project, user, request }) {
         {project.description && <p>{project.description}</p>}
       </section>
       {isLead && (
-        <section className="create-task">
-          <h2>Create task</h2>
+        <details className="create-task">
+          <summary>Create task</summary>
           <form onSubmit={createTask}>
             <label>Title<input name="title" maxLength={200} required /></label>
             <label>Assignee
@@ -144,16 +121,26 @@ function Board({ project, user, request }) {
             <label>Description <span>(optional)</span><textarea name="description" maxLength={10000} rows={2} /></label>
             <button disabled={pending}>Create task</button>
           </form>
-        </section>
+        </details>
       )}
       {error && <p role="alert">{error}</p>}
       <p className="feedback" role="status">{feedback}</p>
+      {showGitHubReminder && (
+        <section className="github-prompt">
+          <p role="status">Your task is on the Board. Set up GitHub to create an issue for it.</p>
+          <div className="github-actions">
+            <a href={settingsPath}>Set up GitHub Issues</a>
+            <button type="button" className="suggestion-secondary"
+              onClick={() => setShowGitHubReminder(false)}>Not now</button>
+          </div>
+        </section>
+      )}
       {isLead && <TaskSuggestions project={project} members={board.members} request={request} onTaskApproved={addApprovedTask} />}
       <section className="board" aria-label="Task board">
         {statuses.map(([status, label]) => {
           const tasks = board.tasks.filter((task) => task.status === status)
           return (
-            <section key={status} className="column">
+            <section key={status} className="column" data-status={status}>
               <h2>{label} <span>{tasks.length}</span></h2>
               {tasks.length === 0 && <p className="empty">No tasks</p>}
               {tasks.map((task) => (
@@ -168,7 +155,12 @@ function Board({ project, user, request }) {
                   )}
                   {task.github_issue_error && (
                     <div className="task-issue-sync">
-                      <p role="status">{task.github_issue_error}</p>
+                      <p role="status">{task.github_issue_needs_setup && isLead && githubConfigured
+                        ? 'Retry to create the GitHub issue.'
+                        : task.github_issue_error}</p>
+                      {task.github_issue_needs_setup && isLead && !githubConfigured && (
+                        <p><a href={settingsPath}>Set up GitHub Issues</a></p>
+                      )}
                       {isLead && (
                         <button type="button" disabled={pending || syncingTask !== null}
                           onClick={() => retryIssue(task.id)}>
@@ -196,11 +188,16 @@ function Board({ project, user, request }) {
 }
 
 function Workspace({ token, onSignOut }) {
-  const page = window.location.pathname === '/projects' ? 'Projects' : 'Board'
+  const pathname = window.location.pathname
+  const startPage = pathname === '/' && !new URLSearchParams(window.location.search).has('project')
+    ? 'Overview' : 'Board'
+  const page = { '/overview': 'Overview', '/projects': 'Projects', '/settings': 'Settings' }[pathname] ?? startPage
   const [workspace, setWorkspace] = useState(null)
   const [selected, setSelected] = useState(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [skippingGitHub, setSkippingGitHub] = useState(false)
+  const [githubError, setGitHubError] = useState('')
   const [request] = useState(() => async (path, options) => {
     try {
       return await api(path, token, options)
@@ -213,10 +210,14 @@ function Workspace({ token, onSignOut }) {
   useEffect(() => {
     let current = true
     Promise.all([request('/user'), request('/projects')]).then(
-      ([{ user }, { projects }]) => {
+      ([{ user, github }, { projects }]) => {
         if (current) {
+          if (user.role === 'admin') {
+            window.location.replace('/admin/')
+            return
+          }
           const id = Number(new URLSearchParams(window.location.search).get('project'))
-          setWorkspace({ user, projects })
+          setWorkspace({ user, github, projects })
           setSelected(projects.find((project) => project.id === id)?.id ?? projects[0]?.id ?? null)
         }
       },
@@ -235,6 +236,27 @@ function Workspace({ token, onSignOut }) {
   }
 
   const project = workspace?.projects.find((item) => item.id === selected)
+  const githubConfigured = workspace?.github.token_saved || workspace?.github.server_configured
+
+  function setGitHubSettings(github) {
+    setWorkspace((previous) => ({ ...previous, github }))
+  }
+
+  async function skipGitHubSetup() {
+    setSkippingGitHub(true)
+    setGitHubError('')
+    try {
+      const { github } = await request('/user/github-issues', {
+        method: 'PATCH',
+        body: { action: 'skip' },
+      })
+      setGitHubSettings(github)
+    } catch (failure) {
+      setGitHubError(failure.message)
+    } finally {
+      setSkippingGitHub(false)
+    }
+  }
 
   function addProject(newProject) {
     setWorkspace((previous) => ({
@@ -248,9 +270,35 @@ function Workspace({ token, onSignOut }) {
     <StudentLayout user={workspace?.user} project={project} page={page} onSignOut={signOut}>
       <main className="workspace">
         {error && <p role="alert">{error}</p>}
+        {new URLSearchParams(window.location.search).get('notice') === 'admin-required' && (
+          <p className="github-prompt" role="status">Administrator access is required. You’re signed in to the student workspace.</p>
+        )}
         {!workspace && (error
           ? <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry</button>
           : <p role="status">Loading projects…</p>)}
+        {workspace && page !== 'Settings' && !githubConfigured && !workspace.github.setup_skipped && (
+          <section className="github-prompt github-onboarding">
+            <div>
+              <h2>Set up GitHub Issues</h2>
+              <p>Connect your GitHub token to turn tasks in projects you lead into GitHub issues.</p>
+            </div>
+            <div className="github-actions">
+              <a href={'/settings' + (project ? '?project=' + project.id : '')}>Set up GitHub Issues</a>
+              <button type="button" className="suggestion-secondary" disabled={skippingGitHub}
+                onClick={skipGitHubSetup}>Skip for now</button>
+            </div>
+            {githubError && <p role="alert">{githubError}</p>}
+          </section>
+        )}
+        {workspace && page === 'Settings' && (
+          <AccountSettings user={workspace.user} github={workspace.github} request={request} project={project}
+            onGitHubUpdate={setGitHubSettings}
+            onProfileUpdate={(user) => setWorkspace((previous) => ({ ...previous, user }))} />
+        )}
+        {workspace && page === 'Overview' && (
+          <Overview project={project} projects={workspace.projects} user={workspace.user}
+            request={request} onSelect={setSelected} />
+        )}
         {workspace && page === 'Projects' && (
           <ProjectsPage request={request} projects={workspace.projects} user={workspace.user}
             project={project} onSelect={setSelected} onJoin={addProject} />
@@ -274,26 +322,35 @@ function Workspace({ token, onSignOut }) {
 }
 
 export default function App() {
-  const [token, setToken] = useState(() => sessionStorage.getItem(sessionKey))
+  const [token, setToken] = useState(readSession)
+  const registration = window.location.pathname === '/signup'
+  const signInPage = window.location.pathname === '/login'
+  const params = new URLSearchParams(window.location.search)
+  const adminRequested = params.get('area') === 'admin'
 
-  function startSession(nextToken) {
-    sessionStorage.setItem(sessionKey, nextToken)
+  async function startSession({ token: nextToken, user }) {
+    if (token) await api('/logout', token, { method: 'POST' }).catch(() => {})
+    saveSession(nextToken)
+    if (user.role === 'admin') {
+      const route = params.get('adminRoute')
+      window.location.replace('/admin/' + (route?.startsWith('#/') ? route : ''))
+      return
+    }
+    if (registration || signInPage) {
+      window.location.replace(adminRequested && !registration ? '/overview?notice=admin-required' : '/overview')
+      return
+    }
     setToken(nextToken)
   }
 
   function endSession() {
-    sessionStorage.removeItem(sessionKey)
+    clearSession()
     setToken(null)
   }
 
-  if (token) {
+  if (token && !registration && !signInPage) {
     return <Workspace key={token} token={token} onSignOut={endSession} />
   }
 
-  return (
-    <>
-      <header className="brand">TeamFlow</header>
-      <SignIn onSignIn={startSession} />
-    </>
-  )
+  return <AuthScreen registration={registration} adminRequested={adminRequested} onSession={startSession} />
 }

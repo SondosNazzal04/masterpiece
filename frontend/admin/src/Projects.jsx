@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { adminFeatures } from './admin-features'
 import GitHubPanel from './GitHubPanel'
 import { formatDate, listPath, useResource } from './resources'
 import { ConfirmAction, Empty, FormErrors, LoadState, Pagination, Progress, Status, Table } from './workspace'
@@ -112,6 +113,9 @@ export function ProjectDetail({ request }) {
               <div><dt>Status</dt><dd><Status value={project.status} /></dd></div>
               <div><dt>Task progress</dt><dd><Progress finished={project.completed_tasks_count} total={project.tasks_count} /></dd></div>
               <div><dt>Last task update</dt><dd>{formatDate(project.tasks_max_updated_at)}</dd></div>
+              {!adminFeatures.commitActivity && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(project.github_url ?? '') && (
+                <div><dt>Repository</dt><dd><a href={project.github_url} target="_blank" rel="noreferrer">Open on GitHub</a></dd></div>
+              )}
             </dl>
             {project.description && <p className="description">{project.description}</p>}
           </section>
@@ -130,10 +134,10 @@ export function ProjectDetail({ request }) {
             </form>
           </section>
         </div>
-        <GitHubPanel key={`${project.id}:${project.github_url ?? ''}`} project={project} request={request} />
+        {adminFeatures.commitActivity && <GitHubPanel key={`${project.id}:${project.github_url ?? ''}`} project={project} request={request} />}
         {deleting && <ConfirmAction title="Delete project" action="Delete project" danger
           onCancel={() => setDeleting(false)} onConfirm={deleteProject}>
-          Delete {project.name}? This also deletes its memberships, invitations, tasks, task blockers, and checklists.
+          Delete {project.name}? This also deletes its memberships, invitations, tasks, and related records.
         </ConfirmAction>}
       </>}
     </LoadState>

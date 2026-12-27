@@ -2,11 +2,11 @@ import { useRef, useState } from 'react'
 import './student-layout.css'
 
 const navigation = [
-  { label: 'Project', pages: ['Overview', 'Projects', 'Board', 'Insights', 'Team'] },
-  { label: 'Account', pages: ['Skill Profiles', 'Settings'] },
+  { label: 'Workspace', pages: ['Overview', 'Projects', 'Board'] },
+  { label: 'Account', pages: ['Settings'] },
 ]
 
-const routes = { Board: '/', Projects: '/projects' }
+const routes = { Overview: '/overview', Board: '/board', Projects: '/projects', Settings: '/settings' }
 
 export default function StudentLayout({ user, project, page: activePage, onSignOut, children }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -32,10 +32,10 @@ export default function StudentLayout({ user, project, page: activePage, onSignO
         <span>TeamFlow</span>
       </div>
       <aside id="student-sidebar" className="student-sidebar" data-open={menuOpen}>
-        <div className="student-sidebar-brand">
+        <a href="/overview" className="student-sidebar-brand">
           <span className="student-brand-mark" aria-hidden="true" />
           TeamFlow
-        </div>
+        </a>
         <nav className="student-sidebar-nav" aria-label="Student workspace">
           {navigation.map(({ label, pages }) => (
             <div key={label}>
@@ -43,12 +43,8 @@ export default function StudentLayout({ user, project, page: activePage, onSignO
               <ul className="student-nav-group" aria-label={label}>
                 {pages.map((page) => (
                   <li key={page}>
-                    {routes[page] ? (
-                      <a className="student-nav-link" href={routes[page] + (project ? '?project=' + project.id : '')}
-                        aria-current={page === activePage ? 'page' : undefined}>{page}</a>
-                    ) : (
-                      <span className="student-nav-link" aria-disabled="true">{page}</span>
-                    )}
+                    <a className="student-nav-link" href={routes[page] + (project ? '?project=' + project.id : '')}
+                      aria-current={page === activePage ? 'page' : undefined}>{page}</a>
                   </li>
                 ))}
               </ul>

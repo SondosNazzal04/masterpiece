@@ -30,8 +30,7 @@ class ProjectInvitationController extends Controller
         abort_unless($project->created_by === $leader->id && $project->members()->whereKey($leader->id)->exists(), 403);
         $data = $request->validate(['identifier' => ['required', 'string', 'max:255']]);
         $identifier = $data['identifier'];
-        $accounts = User::where('status', 'active')->where(fn ($query) => $query
-            ->where('email', $identifier)->orWhere('username', $identifier))->take(2)->get(['id']);
+        $accounts = User::matchesActiveIdentifier($identifier)->limit(2)->get(['id']);
 
         if ($accounts->count() !== 1) {
             throw ValidationException::withMessages(['identifier' => 'Enter the email or username of one active TeamFlow account.']);

@@ -34,6 +34,7 @@ class Task extends Model
             'due_date' => 'date',
             'difficulty' => 'integer',
             'github_issue_unconfirmed' => 'boolean',
+            'github_issue_needs_setup' => 'boolean',
         ];
     }
 

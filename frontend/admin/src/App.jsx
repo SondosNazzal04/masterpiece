@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
+import { clearSession, readSession } from '../../session'
+import { adminFeatures } from './admin-features'
 import { api } from './api'
 import Adoption from './Adoption'
 import { ModerationDetail, ModerationList } from './Moderation'
@@ -13,52 +15,11 @@ import { UserDetail, UserList } from './Users'
 import './App.css'
 import './Platform.css'
 
-const tokenKey = 'teamflow.admin.token'
-
-function SignIn({ onSignIn, notice }) {
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState(null)
-
-  async function submit(event) {
-    event.preventDefault()
-    const values = Object.fromEntries(new FormData(event.currentTarget))
-    setPending(true)
-    setError(null)
-
-    try {
-      onSignIn(await api('/login', { method: 'POST', body: values }))
-    } catch (failure) {
-      setError(failure.message === 'Failed to fetch' ? 'TeamFlow could not reach the API. Try again.' : failure.message)
-    } finally {
-      setPending(false)
-    }
-  }
-
-  return (
-    <main className="auth-layout">
-      <section className="auth-intro" aria-label="TeamFlow administration">
-        <Brand />
-        <div className="auth-intro-copy">
-          <p className="eyebrow">TeamFlow administration</p>
-          <h1>TeamFlow platform administration</h1>
-          <p>Monitor platform activity, manage accounts, and review projects across TeamFlow.</p>
-        </div>
-      </section>
-      <section className="auth-workspace" aria-labelledby="signin-title">
-        <div className="auth-form-wrap">
-          <h2 id="signin-title">Admin sign in</h2>
-          <p className="muted">Use your TeamFlow administrator account.</p>
-          {notice && !error && <p className="alert" role="status">{notice}</p>}
-          {error && <p className="alert" role="alert">{error}</p>}
-          <form className="form-stack" onSubmit={submit}>
-            <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-            <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
-            <button className="primary" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
-          </form>
-        </div>
-      </section>
-    </main>
-  )
+function goToSignIn() {
+  const params = new URLSearchParams({ area: 'admin' })
+  const route = window.location.hash
+  if (route.startsWith('#/') && route !== '#/') params.set('adminRoute', route)
+  window.location.replace(`/login?${params}`)
 }
 
 function Brand() {
@@ -67,33 +28,31 @@ function Brand() {
 
 function App() {
   const location = useLocation()
-  const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey))
+  const [token] = useState(readSession)
   const [user, setUser] = useState(null)
   const [notice, setNotice] = useState('')
   const [sessionError, setSessionError] = useState('')
   const [retryCount, setRetryCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
 
-  const endSession = useCallback((message = '') => {
-    sessionStorage.removeItem(tokenKey)
-    setToken(null)
-    setUser(null)
-    setNotice(message)
-  }, [])
-
   const request = useCallback(async (path, options) => {
     try {
       return await api(path, { ...options, token })
     } catch (error) {
-      if (!options?.signal?.aborted && (error.status === 401 || error.status === 403)) {
-        endSession('Your administrator session has ended. Sign in again.')
+      if (!options?.signal?.aborted && error.status === 401) {
+        clearSession()
+        goToSignIn()
       }
       throw error
     }
-  }, [token, endSession])
+  }, [token])
 
   useEffect(() => {
-    if (!token || user) return
+    if (!token) {
+      goToSignIn()
+      return
+    }
+    if (user) return
     const controller = new AbortController()
 
     api('/user', { token, signal: controller.signal })
@@ -101,9 +60,8 @@ function App() {
       .catch((error) => {
         if (error.name === 'AbortError') return
         if (error.status === 401 || error.status === 403) {
-          sessionStorage.removeItem(tokenKey)
-          setToken(null)
-          setNotice('Your administrator session has ended. Sign in again.')
+          if (error.status === 401) clearSession()
+          goToSignIn()
           return
         }
         setSessionError('TeamFlow could not verify your session. Try again.')
@@ -111,13 +69,6 @@ function App() {
 
     return () => controller.abort()
   }, [token, user, retryCount])
-
-  function signIn(data) {
-    sessionStorage.setItem(tokenKey, data.token)
-    setNotice('')
-    setToken(data.token)
-    setUser(data.user)
-  }
 
   async function signOut() {
     setSigningOut(true)
@@ -132,10 +83,9 @@ function App() {
     } finally {
       setSigningOut(false)
     }
-    endSession()
+    clearSession()
+    window.location.replace('/login')
   }
-
-  if (!token) return <SignIn onSignIn={signIn} notice={notice} />
 
   if (!user) {
     return (
@@ -146,7 +96,7 @@ function App() {
             <p className="alert" role="alert">{sessionError}</p>
             <button className="primary" onClick={() => { setSessionError(''); setRetryCount((count) => count + 1) }}>Try again</button>
           </>
-        ) : <p role="status">Checking your administrator session…</p>}
+        ) : <p role="status">{token ? 'Checking your administrator session…' : 'Opening TeamFlow sign-in…'}</p>}
       </main>
     )
   }
@@ -167,10 +117,12 @@ function App() {
           <Route path="/tasks/:id" element={<TaskDetail request={request} />} />
           <Route path="/tasks/:id/edit" element={<TaskEditRoute request={request} />} />
           <Route path="/reports" element={<Reports request={request} />} />
-          <Route path="/adoption" element={<Adoption request={request} />} />
-          <Route path="/subscriptions" element={<Subscriptions request={request} />} />
-          <Route path="/moderation" element={<ModerationList request={request} />} />
-          <Route path="/moderation/:id" element={<ModerationDetail request={request} />} />
+          {adminFeatures.productInsights && <Route path="/adoption" element={<Adoption request={request} />} />}
+          {adminFeatures.subscriptions && <Route path="/subscriptions" element={<Subscriptions request={request} />} />}
+          {adminFeatures.moderation && <>
+            <Route path="/moderation" element={<ModerationList request={request} />} />
+            <Route path="/moderation/:id" element={<ModerationDetail request={request} />} />
+          </>}
           <Route path="*" element={<p className="panel">Page not found.</p>} />
         </Routes>
     </PlatformLayout>

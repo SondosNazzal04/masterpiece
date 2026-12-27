@@ -2,14 +2,14 @@
 
 :root {
   font-family: Inter, system-ui, sans-serif;
-  color: #1a1a1a;
-  background: #faf9f7;
+  color: #192c24;
+  background: #f4f7f4;
   line-height: 1.5;
   font-synthesis: none;
   --surface: #fff;
-  --border: #dedad4;
-  --muted: #625c57;
-  --primary: #1f513f;
+  --border: #dce6df;
+  --muted: #51675d;
+  --primary: #1b644c;
   --danger: #9d2222;
 }
 

@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 
 class TaskController extends Controller
 {
-    public function index(Request $request, Project $project): JsonResponse
+    public function index(Request $request, Project $project, GitHubIssueSync $issues): JsonResponse
     {
         $this->requireMembership($request, $project);
 
@@ -19,6 +19,7 @@ class TaskController extends Controller
             'members' => $project->members()->orderBy('name')->get(['users.id', 'users.name'])
                 ->makeHidden('pivot'),
             'tasks' => $project->tasks()->with('assignee:id,name')->latest('id')->get(),
+            'github_issue_configured' => $project->created_by === $request->user()->id && $issues->configured($project),
         ]);
     }
 

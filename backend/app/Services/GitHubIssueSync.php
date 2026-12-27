@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Project;
 use App\Models\Task;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
@@ -30,6 +31,13 @@ class GitHubIssueSync
         return $task;
     }
 
+    public function configured(Project $project): bool
+    {
+        $repository = self::repository($project->github_url);
+
+        return $repository !== null && $this->tokenFor($project, $repository) !== null;
+    }
+
     public function sync(Project $project, Task $task): Task
     {
         if (! $task->github_issue_error) {
@@ -46,16 +54,23 @@ class GitHubIssueSync
             $repository = $task->github_issue_unconfirmed
                 ? $task->github_issue_repository
                 : self::repository($project->github_url);
-            if (! $repository || $project->github_issue_repository !== $repository || ! $project->github_issue_token) {
-                $this->recordError($task, 'Set up GitHub Issues for this repository in Projects, then retry.');
+            $token = $repository ? $this->tokenFor($project, $repository) : null;
+            if (! $token) {
+                $task->github_issue_needs_setup = true;
+                $this->recordError($task, 'Add a GitHub token for this repository in Settings, then retry.');
 
                 return;
+            }
+
+            if ($task->github_issue_needs_setup) {
+                $task->github_issue_needs_setup = false;
+                $task->save();
             }
 
             $client = Http::baseUrl('https://api.github.com')
                 ->accept('application/vnd.github+json')
                 ->withHeaders(['X-GitHub-Api-Version' => '2026-03-10', 'User-Agent' => 'TeamFlow'])
-                ->withToken($project->github_issue_token)
+                ->withToken($token)
                 ->withoutRedirecting()
                 ->connectTimeout(3)->timeout(8);
 
@@ -73,6 +88,48 @@ class GitHubIssueSync
         });
 
         return $task->refresh();
+    }
+
+    private function tokenFor(Project $project, string $repository): ?string
+    {
+        if (self::repository($project->github_url) === $repository) {
+            $lead = $project->leader()->first(['id', 'github_issue_token']);
+            $owner = explode('/', $repository, 2)[0];
+            $tokens = $lead?->githubIssueTokens()->whereIn('scope', [$repository, $owner])
+                ->orderByRaw('CASE WHEN scope = ? THEN 0 ELSE 1 END', [$repository])->get(['token']) ?? [];
+            foreach ($tokens as $credential) {
+                try {
+                    $token = $credential->token;
+                    if ($token) {
+                        return $token;
+                    }
+                } catch (DecryptException) {
+                    continue;
+                }
+            }
+
+            try {
+                $accountToken = $lead?->github_issue_token;
+                if ($accountToken) {
+                    return $accountToken;
+                }
+            } catch (DecryptException) {
+                // A lead can replace a token encrypted under an old application key in Settings.
+            }
+
+            $serverToken = config('services.github_issues.token');
+            if (is_string($serverToken) && $serverToken !== ''
+                && $project->created_by === config('services.github_issues.lead_id')) {
+                return $serverToken;
+            }
+        }
+
+        // Keep existing project connections usable when their encrypted token is already stored.
+        try {
+            return $project->github_issue_repository === $repository ? $project->github_issue_token : null;
+        } catch (DecryptException) {
+            return null;
+        }
     }
 
     private function postIssue(PendingRequest $client, Task $task, string $repository): void

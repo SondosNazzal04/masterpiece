@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { adminFeatures } from './admin-features'
 import UserPlan from './UserPlan'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { formatDate, listPath, useResource } from './resources'
@@ -6,7 +7,7 @@ import { ConfirmAction, Empty, LoadState, Pagination, Status, Table } from './wo
 
 export function UserList({ request }) {
   const [params] = useSearchParams()
-  const [filters, setFilters] = useState({ search: '', role: '', status: '', plan: params.get('plan') ?? '' })
+  const [filters, setFilters] = useState({ search: '', role: '', status: '', plan: adminFeatures.subscriptions ? params.get('plan') ?? '' : '' })
   const [page, setPage] = useState(1)
   const resource = useResource(request, listPath('/users', filters, page))
 
@@ -24,20 +25,20 @@ export function UserList({ request }) {
         <label>Role<select name="role" value={filters.role} onChange={filter}>
           <option value="">All roles</option><option value="user">User</option><option value="admin">Admin</option>
         </select></label>
-        <label>Plan<select name="plan" value={filters.plan} onChange={filter}>
+        {adminFeatures.subscriptions && <label>Plan<select name="plan" value={filters.plan} onChange={filter}>
           <option value="">All accounts</option><option value="free">Free</option><option value="premium">Premium</option>
-        </select></label>
+        </select></label>}
         <label>Status<select name="status" value={filters.status} onChange={filter}>
           <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option>
         </select></label>
       </div>
       <LoadState resource={resource} label="Loading users…">
         {(result) => <>
-          {result.data.length ? <Table headings={['User', 'Role', 'Status', 'Plan', 'Projects led', 'Memberships', 'Registered']}>
+          {result.data.length ? <Table headings={['User', 'Role', 'Status', ...(adminFeatures.subscriptions ? ['Plan'] : []), 'Projects led', 'Memberships', 'Registered']}>
             {result.data.map((user) => <tr key={user.id}>
               <td><Link to={`/users/${user.id}`}>{user.name}</Link><small>{user.email}</small></td>
               <td><Status value={user.role} /></td><td><Status value={user.status} /></td>
-              <td>{user.role === 'admin' ? 'Staff' : <Status value={user.has_premium ? 'premium' : 'free'} />}</td>
+              {adminFeatures.subscriptions && <td>{user.role === 'admin' ? 'Staff' : <Status value={user.has_premium ? 'premium' : 'free'} />}</td>}
               <td>{user.created_projects_count}</td><td>{user.projects_count}</td><td>{formatDate(user.created_at)}</td>
             </tr>)}
           </Table> : <Empty>No users match these filters.</Empty>}
@@ -105,8 +106,8 @@ export function UserDetail({ request }) {
               </Table> : <Empty>No repository URLs on this account’s projects.</Empty>}
             </section>
           </div>
-          {user.role === 'user' && <UserPlan user={user} premium={premium} request={request} onChanged={(text) => { setMessage(text); resource.reload() }} />}
-          <section className="panel detail-gap">
+          {adminFeatures.subscriptions && user.role === 'user' && <UserPlan user={user} premium={premium} request={request} onChanged={(text) => { setMessage(text); resource.reload() }} />}
+          {adminFeatures.moderation && <section className="panel detail-gap">
             <h2>Recent associated reports</h2>
             {reports.length ? <Table headings={['Case', 'Association', 'Content type', 'Status', 'Received']}>
               {reports.map((report) => <tr key={report.id}>
@@ -115,7 +116,7 @@ export function UserDetail({ request }) {
                 <td>{report.target_type}</td><td><Status value={report.status} /></td><td>{formatDate(report.created_at)}</td>
               </tr>)}
             </Table> : <Empty>No associated reports.</Empty>}
-          </section>
+          </section>}
           {confirmation && <ConfirmAction title={action} action={action} danger={suspending}
             onCancel={() => setConfirmation(false)}
             onConfirm={() => updateStatus(suspending ? 'suspended' : 'active')}>

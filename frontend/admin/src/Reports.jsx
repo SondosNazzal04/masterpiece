@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { adminFeatures } from './admin-features'
 import OllamaPanel from './OllamaPanel'
 import ProjectPicker from './ProjectPicker'
 import { formatDate, listPath, useResource } from './resources'
@@ -19,7 +20,7 @@ export default function Reports({ request }) {
   const detail = useResource(request, project ? `/reports/projects/${project.id}` : null)
 
   return <>
-    <div className="page-heading"><h1>Project health</h1><p className="muted">Review deadlines, blockers, task completion, and unfinished assignments.</p></div>
+    <div className="page-heading"><h1>Project health</h1><p className="muted">Review deadlines, task completion, and unfinished assignments.</p></div>
     <LoadState resource={report} label="Loading project health…">
       {({ stats, upcoming }) => <>
         <section className="panel detail-panel">
@@ -47,12 +48,13 @@ export default function Reports({ request }) {
         <LoadState resource={detail} label="Loading project breakdown…">
           {({ project: item, stats, workload, risks }) => {
             const highest = Math.max(1, ...workload.map((entry) => entry.unfinished))
+            const visibleRisks = risks.filter((risk) => adminFeatures.blockers || risk !== 'open_blockers')
             return <div className="report-breakdown">
               <h3>{item.name}</h3>
               <HealthStats stats={stats} />
-              <p className={risks.length ? 'report-risks' : 'muted'}>{risks.length
-                ? `Needs attention — ${risks.map((risk) => riskLabels[risk]).join(', ')}`
-                : 'No overdue tasks, open blockers, or uneven workload detected.'}</p>
+              <p className={visibleRisks.length ? 'report-risks' : 'muted'}>{visibleRisks.length
+                ? `Needs attention — ${visibleRisks.map((risk) => riskLabels[risk]).join(', ')}`
+                : 'This project has no active workload or deadline flags.'}</p>
               <h3>Unfinished workload</h3>
               <div className="workload">
                 {workload.map((entry) => <div key={entry.user_id ?? 'unassigned'} className="workload-row">
@@ -61,7 +63,7 @@ export default function Reports({ request }) {
                   <strong>{entry.unfinished}</strong>
                 </div>)}
               </div>
-              <OllamaPanel key={item.id} projectId={item.id} request={request} />
+              {adminFeatures.healthExplanation && <OllamaPanel key={item.id} projectId={item.id} request={request} />}
             </div>
           }}
         </LoadState>
@@ -74,6 +76,6 @@ function HealthStats({ stats }) {
   return <dl className="details">
     <div><dt>Completion rate</dt><dd>{stats.completion_rate === null ? 'No tasks' : `${stats.completion_rate}%`}</dd></div>
     <div><dt>Overdue tasks</dt><dd>{stats.overdue_tasks}</dd></div>
-    <div><dt>Open blockers</dt><dd>{stats.open_blockers}</dd></div>
+    {adminFeatures.blockers && <div><dt>Open blockers</dt><dd>{stats.open_blockers}</dd></div>}
   </dl>
 }

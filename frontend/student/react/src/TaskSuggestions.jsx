@@ -57,49 +57,53 @@ export default function TaskSuggestions({ project, members, request, onTaskAppro
   const reviewedSuggestions = suggestions?.filter((item) => item.status !== 'pending') ?? []
 
   return (
-    <section className="task-suggestions" aria-labelledby="task-suggestions-title">
-      <h2 id="task-suggestions-title">AI task suggestions</h2>
-      {project.description?.trim()
-        ? <p>Generate drafts from the project description, then choose which tasks to add.</p>
-        : <p>This project needs a description to generate suggestions.</p>}
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {suggestions ? (
-        <button disabled={Boolean(pending) || !project.description?.trim()} onClick={generate}>
-          {pending === 'generate' ? 'Generating suggestions…' : 'Suggest tasks'}
-        </button>
-      ) : error
-        ? <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry suggestions</button>
-        : <p role="status">Loading suggestions…</p>}
-      {pendingSuggestions.map((item) => (
-        <article className="suggestion-card" key={item.id}>
-          <h3>{item.title}</h3>
-          <p>{item.description}</p>
-          <form onSubmit={(event) => review(event, item)}>
-            <label>Assignee
-              <select name="assignee_id" defaultValue="" required>
-                <option value="" disabled>Choose a project member</option>
-                {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
-              </select>
-            </label>
-            <div className="suggestion-actions">
-              <button name="decision" value="approve" disabled={Boolean(pending)}>Approve and add to Board</button>
-              <button name="decision" value="decline" className="suggestion-secondary"
-                formNoValidate disabled={Boolean(pending)}>Decline suggestion</button>
-            </div>
-          </form>
-        </article>
-      ))}
-      {reviewedSuggestions.length > 0 && (
-        <details className="reviewed-suggestions">
-          <summary>Reviewed suggestions ({reviewedSuggestions.length})</summary>
-          <ul>
-            {reviewedSuggestions.map((item) => (
-              <li key={item.id}>{item.title} · {item.status === 'approved' ? 'Approved' : 'Declined'}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </section>
+    <details className="task-suggestions">
+      <summary>AI task suggestions{pendingSuggestions.length > 0 && (
+        <span className="suggestion-count">{pendingSuggestions.length} to review</span>
+      )}</summary>
+      <div className="task-suggestion-body">
+        {project.description?.trim()
+          ? <p>Generate drafts from the project description, then choose which tasks to add.</p>
+          : <p>This project needs a description to generate suggestions.</p>}
+        {error && <p role="alert">{error}</p>}
+        {notice && <p role="status">{notice}</p>}
+        {suggestions ? (
+          <button disabled={Boolean(pending) || !project.description?.trim()} onClick={generate}>
+            {pending === 'generate' ? 'Generating suggestions…' : 'Suggest tasks'}
+          </button>
+        ) : error
+          ? <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry suggestions</button>
+          : <p role="status">Loading suggestions…</p>}
+        {pendingSuggestions.map((item) => (
+          <article className="suggestion-card" key={item.id}>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+            <form onSubmit={(event) => review(event, item)}>
+              <label>Assignee
+                <select name="assignee_id" defaultValue="" required>
+                  <option value="" disabled>Choose a project member</option>
+                  {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                </select>
+              </label>
+              <div className="suggestion-actions">
+                <button name="decision" value="approve" disabled={Boolean(pending)}>Approve and add to Board</button>
+                <button name="decision" value="decline" className="suggestion-secondary"
+                  formNoValidate disabled={Boolean(pending)}>Decline suggestion</button>
+              </div>
+            </form>
+          </article>
+        ))}
+        {reviewedSuggestions.length > 0 && (
+          <details className="reviewed-suggestions">
+            <summary>Reviewed suggestions ({reviewedSuggestions.length})</summary>
+            <ul>
+              {reviewedSuggestions.map((item) => (
+                <li key={item.id}>{item.title} · {item.status === 'approved' ? 'Approved' : 'Declined'}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </details>
   )
 }
