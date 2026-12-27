@@ -1,6 +1,7 @@
-export async function api(path, token, { method = 'GET', body } = {}) {
+export async function api(path, token, { method = 'GET', body, signal } = {}) {
   const response = await fetch('/api' + path, {
     method,
+    signal,
     headers: {
       Accept: 'application/json',
       ...(token && { Authorization: 'Bearer ' + token }),

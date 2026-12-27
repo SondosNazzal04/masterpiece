@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/admin/',
     plugins: [react()],
+    resolve: { dedupe: ['react', 'react-dom'] },
     server: { port: 5174, strictPort: true, proxy },
     preview: { port: 4174, strictPort: true, proxy },
   }

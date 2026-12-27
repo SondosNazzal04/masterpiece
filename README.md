@@ -31,6 +31,8 @@ Open [TeamFlow](http://localhost:5173/) and sign in to see **Overview**, which s
 
 Laravel restricts the board to project members, task creation to the project lead, and status changes to the assigned member. The board also shows the existing **In Review** status.
 
+From the student sidebar, open **Project health**, select a project, and click **Check recent commits**. Project members can review vague subjects and Conventional Commits format from the project's public GitHub repository. This review uses the repository URL and works without a GitHub Issues token.
+
 ### Project creation and AI task suggestions
 
 1. Sign in as the lead and open **Projects**. Create a project with a concrete description and an optional GitHub repository URL.
@@ -90,7 +92,7 @@ For Vite preview, start both preview servers and open [TeamFlow Admin preview](h
 2. In **Users**, search accounts and inspect project involvement, recorded task usage, and configured GitHub links. Regular accounts can be suspended and reactivated.
 3. In **Projects**, create or open a project, review its leader and progress, and add an existing user as a member.
 4. In **Tasks**, create an assignment for a project member, filter the task list, then mark the task done. Open the project to see the updated progress.
-5. In **Project health**, select a project to review calculated risks and unfinished workload.
+5. In **Project health**, select a project to review calculated risks and unfinished workload. If it has a public GitHub repository, use **Check recent commits** to review up to 10 subjects for vague wording and Conventional Commits format.
 
 The admin presentation options live in `frontend/admin/src/admin-features.js`. Enable an option there when its workflow is ready to show.
 

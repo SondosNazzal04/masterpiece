@@ -2,11 +2,11 @@ import { useRef, useState } from 'react'
 import './student-layout.css'
 
 const navigation = [
-  { label: 'Workspace', pages: ['Overview', 'Projects', 'Board'] },
+  { label: 'Workspace', pages: ['Overview', 'Projects', 'Board', 'Project health'] },
   { label: 'Account', pages: ['Settings'] },
 ]
 
-const routes = { Overview: '/overview', Board: '/board', Projects: '/projects', Settings: '/settings' }
+const routes = { Overview: '/overview', Board: '/board', Projects: '/projects', 'Project health': '/project-health', Settings: '/settings' }
 
 export default function StudentLayout({ user, project, page: activePage, onSignOut, children }) {
   const [menuOpen, setMenuOpen] = useState(false)

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import GitHubCommitReview from '../../GitHubCommitReview'
 import { adminFeatures } from './admin-features'
 import OllamaPanel from './OllamaPanel'
 import ProjectPicker from './ProjectPicker'
@@ -20,7 +21,7 @@ export default function Reports({ request }) {
   const detail = useResource(request, project ? `/reports/projects/${project.id}` : null)
 
   return <>
-    <div className="page-heading"><h1>Project health</h1><p className="muted">Review deadlines, task completion, and unfinished assignments.</p></div>
+    <div className="page-heading"><h1>Project health</h1><p className="muted">Review deadlines, workload, and recent GitHub commits.</p></div>
     <LoadState resource={report} label="Loading project health…">
       {({ stats, upcoming }) => <>
         <section className="panel detail-panel">
@@ -63,6 +64,8 @@ export default function Reports({ request }) {
                   <strong>{entry.unfinished}</strong>
                 </div>)}
               </div>
+              <GitHubCommitReview key={`${item.id}:${item.github_url ?? ''}`} project={item} request={request} heading="h3"
+                setup={<Link to={`/projects/${item.id}/edit`}>Edit project repository</Link>} />
               {adminFeatures.healthExplanation && <OllamaPanel key={item.id} projectId={item.id} request={request} />}
             </div>
           }}

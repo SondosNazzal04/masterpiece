@@ -45,6 +45,7 @@ Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function 
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store']);
     Route::get('/projects/{project}', [ProjectController::class, 'show']);
+    Route::get('/projects/{project}/github', [ProjectController::class, 'github'])->middleware('throttle:12,1,github');
     Route::get('/project-invitations', [ProjectInvitationController::class, 'index']);
     Route::post('/projects/{project}/invitations', [ProjectInvitationController::class, 'store'])
         ->middleware('throttle:20,1,project-invite');

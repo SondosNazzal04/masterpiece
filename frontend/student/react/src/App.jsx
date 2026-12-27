@@ -3,7 +3,9 @@ import { clearSession, readSession, saveSession } from '../../../session'
 import AccountSettings from './AccountSettings'
 import { api } from './api'
 import AuthScreen from './AuthScreen'
+import LandingPage from './LandingPage'
 import Overview from './Overview'
+import ProjectHealth from './ProjectHealth'
 import ProjectsPage from './ProjectsPage'
 import StudentLayout from './StudentLayout'
 import TaskSuggestions from './TaskSuggestions'
@@ -191,7 +193,9 @@ function Workspace({ token, onSignOut }) {
   const pathname = window.location.pathname
   const startPage = pathname === '/' && !new URLSearchParams(window.location.search).has('project')
     ? 'Overview' : 'Board'
-  const page = { '/overview': 'Overview', '/projects': 'Projects', '/settings': 'Settings' }[pathname] ?? startPage
+  const page = {
+    '/overview': 'Overview', '/projects': 'Projects', '/project-health': 'Project health', '/settings': 'Settings',
+  }[pathname] ?? startPage
   const [workspace, setWorkspace] = useState(null)
   const [selected, setSelected] = useState(null)
   const [error, setError] = useState('')
@@ -303,6 +307,9 @@ function Workspace({ token, onSignOut }) {
           <ProjectsPage request={request} projects={workspace.projects} user={workspace.user}
             project={project} onSelect={setSelected} onJoin={addProject} />
         )}
+        {workspace && page === 'Project health' && (
+          <ProjectHealth project={project} projects={workspace.projects} request={request} onSelect={setSelected} />
+        )}
         {workspace?.projects.length === 0 && page === 'Board' && (
           <p>You are not a member of any projects yet. <a href="/projects">Open Projects</a></p>
         )}
@@ -323,9 +330,10 @@ function Workspace({ token, onSignOut }) {
 
 export default function App() {
   const [token, setToken] = useState(readSession)
-  const registration = window.location.pathname === '/signup'
-  const signInPage = window.location.pathname === '/login'
-  const params = new URLSearchParams(window.location.search)
+  const { pathname, search } = window.location
+  const registration = pathname === '/signup'
+  const signInPage = pathname === '/login'
+  const params = new URLSearchParams(search)
   const adminRequested = params.get('area') === 'admin'
 
   async function startSession({ token: nextToken, user }) {
@@ -346,6 +354,10 @@ export default function App() {
   function endSession() {
     clearSession()
     setToken(null)
+  }
+
+  if (pathname === '/' && !params.has('project')) {
+    return <LandingPage signedIn={Boolean(token)} />
   }
 
   if (token && !registration && !signInPage) {

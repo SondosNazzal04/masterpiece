@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Services\GitHubActivity;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -53,7 +54,7 @@ class ProjectController extends Controller
     public function show(Request $request, Project $project)
     {
         $userId = $request->user()->id;
-        abort_unless($project->members()->whereKey($userId)->exists(), 403);
+        $this->requireMembership($request, $project);
 
         return response()->json([
             'project' => $project->makeVisible('github_url'),
@@ -63,5 +64,17 @@ class ProjectController extends Controller
                 ? $project->taskSuggestions()->latest('id')->get()
                 : [],
         ]);
+    }
+
+    public function github(Request $request, Project $project, GitHubActivity $activity): JsonResponse
+    {
+        $this->requireMembership($request, $project);
+
+        return response()->json($activity->forUrl($project->github_url));
+    }
+
+    private function requireMembership(Request $request, Project $project): void
+    {
+        abort_unless($project->members()->whereKey($request->user()->id)->exists(), 403);
     }
 }

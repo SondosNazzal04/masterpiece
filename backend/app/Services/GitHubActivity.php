@@ -20,9 +20,19 @@ class GitHubActivity
         return $name !== '' && ! in_array($name, ['.', '..'], true) ? [$matches[1], $name] : null;
     }
 
+    public function forUrl(?string $url): array
+    {
+        $repository = self::repository($url ?? '');
+
+        return $repository ? $this->forRepository(...$repository) : [
+            'state' => 'unconfigured',
+            'message' => 'This project needs a public GitHub repository URL.',
+        ];
+    }
+
     public function forRepository(string $owner, string $repo): array
     {
-        $cacheKey = 'teamflow:github:'.strtolower("{$owner}/{$repo}");
+        $cacheKey = 'teamflow:github:commit-review:'.strtolower("{$owner}/{$repo}");
         if ($cached = Cache::get($cacheKey)) {
             return $cached;
         }
@@ -52,6 +62,7 @@ class GitHubActivity
             }
 
             $subject = trim(strtok((string) data_get($entry, 'commit.message', ''), "\r\n") ?: '');
+            $conventional = preg_match('/\A[a-z][a-z0-9-]*(?:\([^()]+\))?!?: (\S.*)\z/i', $subject, $parts) === 1;
             $files = null;
             if ($index < 3) {
                 $detail = $this->get("{$endpoint}/{$sha}");
@@ -69,7 +80,8 @@ class GitHubActivity
                 'subject' => $subject,
                 'author' => data_get($entry, 'commit.author.name'),
                 'date' => data_get($entry, 'commit.author.date'),
-                'vague' => $this->isVague($subject),
+                'vague' => $this->isVague($conventional ? $parts[1] : $subject),
+                'conventional' => $conventional,
                 'potential_sensitive_files' => $files,
             ];
         }

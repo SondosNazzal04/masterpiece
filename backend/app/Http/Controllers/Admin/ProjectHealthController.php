@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Services\GitHubActivity;
 use App\Services\OllamaProjectExplanation;
 use App\Services\ProjectHealthMetrics;
 use Illuminate\Http\JsonResponse;
@@ -22,8 +23,13 @@ class ProjectHealthController extends Controller
 
     public function show(Project $project, ProjectHealthMetrics $metrics): JsonResponse
     {
+        $repository = GitHubActivity::repository($project->github_url ?? '');
+
         return response()->json([
-            'project' => $project->only(['id', 'name', 'deadline', 'status']),
+            'project' => [
+                ...$project->only(['id', 'name', 'deadline', 'status']),
+                'github_url' => $repository ? 'https://github.com/'.implode('/', $repository) : null,
+            ],
             ...$metrics->report($project),
         ]);
     }

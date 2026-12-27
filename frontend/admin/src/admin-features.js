@@ -4,6 +4,5 @@ export const adminFeatures = {
   moderation: false,
   productInsights: false,
   blockers: false,
-  commitActivity: false,
   healthExplanation: false,
 }

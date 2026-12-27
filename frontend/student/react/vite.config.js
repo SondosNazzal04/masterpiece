@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    resolve: { dedupe: ['react', 'react-dom'] },
     server: { proxy: proxy(5174) },
     preview: { proxy: proxy(4174) },
   }

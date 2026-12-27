@@ -1,0 +1,18 @@
+.commit-review { display: grid; gap: .8rem; min-width: 0; }
+.commit-review > *, .commit-empty > * { margin: 0; }
+.commit-review .muted { color: var(--muted); }
+.commit-review > button { justify-self: start; }
+.commit-empty { display: grid; justify-items: start; gap: .5rem; }
+.repository-link, .commit-list { overflow-wrap: anywhere; }
+.commit-summary { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-block: .25rem; }
+.commit-summary dt { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.commit-summary dd { margin: .25rem 0 0; font-size: 1.2rem; font-weight: 650; }
+.commit-filter { display: flex; flex-direction: row; align-items: center; gap: .5rem; justify-self: start; }
+.commit-filter input { width: auto; margin: 0; }
+.commit-list { list-style: none; padding: 0; }
+.commit-list li { padding: .7rem 0; border-top: 1px solid var(--border, var(--line)); }
+.commit-list small { display: block; margin-top: .25rem; color: var(--muted); }
+.commit-flags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.commit-badge { padding: .2rem .55rem; border-radius: 999px; background: #eff5f1; color: #183b30; font-size: .8rem; font-weight: 600; }
+.commit-badge-warning { background: #fff1da; color: #805017; }
+.commit-note { color: #805017; font-size: .88rem; margin-top: .35rem; }

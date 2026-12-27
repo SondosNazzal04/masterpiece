@@ -13,6 +13,38 @@ class StudentProjectsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_only_project_members_can_review_github_commits(): void
+    {
+        [$lead, $member, $outsider] = User::factory()->count(3)->create()->all();
+        $project = Project::create(['name' => 'Portfolio', 'created_by' => $lead->id]);
+        $project->members()->attach([$lead->id, $member->id]);
+        $url = "/api/projects/{$project->id}/github";
+        $sha = str_repeat('a', 40);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.github.com/repos/teamflow/portfolio/commits?*' => Http::response([
+                ['sha' => $sha, 'commit' => ['message' => 'fix: update']],
+            ]),
+            "https://api.github.com/repos/teamflow/portfolio/commits/{$sha}" => Http::response(['files' => []]),
+        ]);
+
+        $this->getJson($url)->assertUnauthorized();
+        Sanctum::actingAs($lead);
+        $this->getJson($url)->assertOk()->assertJsonPath('state', 'unconfigured');
+        $project->update(['github_url' => 'https://github.com/teamflow/portfolio']);
+
+        Sanctum::actingAs($outsider);
+        $this->getJson($url)->assertForbidden();
+        Http::assertNothingSent();
+
+        Sanctum::actingAs($member);
+        $this->getJson($url)->assertOk()->assertJsonPath('state', 'available')
+            ->assertJsonPath('commits.0.vague', true)->assertJsonPath('commits.0.conventional', true);
+        Http::assertSentCount(2);
+        $this->getJson("/api/admin/projects/{$project->id}/github")->assertForbidden();
+    }
+
     public function test_creator_leads_and_invitees_join_through_their_inbox(): void
     {
         [$lead, $invitee, $otherInvitee, $outsider] = User::factory()->count(4)->create()->all();
