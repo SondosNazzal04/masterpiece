@@ -1,3 +1,4 @@
+import ThemePicker from '../../../ThemePicker'
 import { useState } from 'react'
 import { api } from './api'
 
@@ -27,6 +28,7 @@ export default function AuthScreen({ registration, adminRequested, onSession }) 
         <p>Plan projects.<br />Share the work.</p>
       </div>
       <main className="sign-in">
+          <ThemePicker />
         <h1>{registration ? 'Create a student account' : 'Sign in'}</h1>
         {adminRequested && !registration && <p className="auth-context">Use your administrator account to open the admin dashboard.</p>}
         <form onSubmit={submit}>

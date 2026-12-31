@@ -1,3 +1,4 @@
+import ThemePicker from '../../ThemePicker'
 import { useCallback, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { clearSession, readSession } from '../../session'
@@ -105,6 +106,11 @@ function App() {
     <PlatformLayout user={user} signingOut={signingOut} onSignOut={signOut}>
         {notice && <p className="alert" role="alert">{notice}</p>}
         <Routes>
+          <Route path="/settings" element={<section className="panel">
+            <h1>Account settings</h1>
+            <p>{user.name}</p><p>{user.email}</p>
+            <label>Color theme<ThemePicker /></label>
+          </section>} />
           <Route index element={<Overview request={request} />} />
           <Route path="/users" element={<UserList key={location.search} request={request} />} />
           <Route path="/users/:id" element={<UserDetail request={request} />} />

@@ -1,7 +1,7 @@
 .landing-page {
   min-height: 100dvh;
-  color: #1e3329;
-  background: #f8f7f1;
+  color: var(--tf-text);
+  background: var(--tf-page);
 }
 
 .landing-width { width: min(calc(100% - 4rem), 76rem); margin-inline: auto; }
@@ -17,23 +17,23 @@
   display: inline-flex;
   align-items: center;
   gap: .75rem;
-  color: #1e3329;
+  color: var(--tf-text);
   font-size: 1.18rem;
   font-weight: 800;
   letter-spacing: -.045em;
   text-decoration: none;
 }
-.landing-brand .student-brand-mark { width: .7rem; height: .7rem; background: #367253; }
+.landing-brand .student-brand-mark { width: .7rem; height: .7rem; background: var(--tf-action); }
 .landing-nav { display: flex; gap: clamp(1rem, 3vw, 2.5rem); }
 .landing-nav a, .landing-sign-in, .landing-footer > a:last-child {
-  color: #40584b;
+  color: var(--tf-secondary);
   font-size: .9rem;
   font-weight: 650;
   text-decoration: none;
 }
 .landing-nav a:hover, .landing-footer > a:last-child:hover { text-decoration: underline; }
-.landing-sign-in { border: 1px solid #bbc8bd; border-radius: .5rem; padding: .48rem .9rem; }
-.landing-sign-in:hover { background: #e9eee5; }
+.landing-sign-in { border: 1px solid var(--tf-line); border-radius: .5rem; padding: .48rem .9rem; }
+.landing-sign-in:hover { background: var(--tf-inset); }
 .landing-main { display: grid; gap: clamp(3.25rem, 8vw, 6.5rem); padding: 0; }
 
 .landing-hero {
@@ -44,12 +44,12 @@
   min-height: 30rem;
   padding: clamp(1.45rem, 4vw, 3.6rem);
   border-radius: 1.35rem;
-  background: #18382c;
+  background: var(--tf-navy);
   color: #fbfaf1;
 }
 .landing-hero-copy { align-self: center; padding-block: .75rem; }
-.landing-context { margin: 0 0 1rem; color: #47604d; font-size: .76rem; font-weight: 750; letter-spacing: .095em; text-transform: uppercase; }
-.landing-hero .landing-context { color: #d2e6bd; }
+.landing-context { margin: 0 0 1rem; color: var(--tf-secondary); font-size: .76rem; font-weight: 750; letter-spacing: .095em; text-transform: uppercase; }
+.landing-hero .landing-context { color: var(--tf-gold); }
 .landing-hero h1 {
   margin-bottom: 1.15rem;
   font-size: clamp(2.7rem, 5.5vw, 5rem);
@@ -57,7 +57,7 @@
   letter-spacing: -.067em;
   font-weight: 790;
 }
-.landing-hero h1 em { color: #d9efa9; font-style: normal; }
+.landing-hero h1 em { color: var(--tf-gold); font-style: normal; }
 .landing-intro { max-width: 37ch; margin-bottom: 1.55rem; color: #dce8dc; font-size: clamp(1rem, 1.5vw, 1.14rem); }
 .landing-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem 1.35rem; }
 .landing-button {
@@ -67,15 +67,15 @@
   gap: .85rem;
   padding: .74rem 1rem;
   border-radius: .55rem;
-  background: #daf0a8;
-  color: #193427;
+  background: var(--tf-gold);
+  color: var(--tf-navy);
   font-weight: 750;
   font-size: .9rem;
   text-decoration: none;
 }
-.landing-button:hover { background: #eef8d2; color: #193427; }
+.landing-button:hover { background: #eef8d2; color: var(--tf-navy); }
 .landing-jump { display: inline-flex; gap: .4rem; color: #f7faf1; font-size: .88rem; font-weight: 650; text-decoration: none; }
-.landing-jump:hover { color: #d9efa9; text-decoration: underline; }
+.landing-jump:hover { color: var(--tf-gold); text-decoration: underline; }
 
 .landing-photo {
   position: relative;
@@ -88,7 +88,7 @@
   border: 1px solid rgb(245 248 235 / 20%);
   border-radius: .85rem;
   color: #f3f6e9;
-  background-color: #365744;
+  background-color: var(--tf-band);
   background-image: repeating-linear-gradient(135deg, transparent 0 17px, rgb(223 237 209 / 7%) 17px 18px);
 }
 .landing-photo::before {
@@ -118,7 +118,7 @@
   padding: clamp(1.05rem, 2vw, 1.5rem);
   border: 1px solid #dde4d9;
   border-radius: .75rem;
-  background: #fffefa;
+  background: var(--tf-panel);
 }
 .landing-feature-icon {
   display: grid;
@@ -127,13 +127,13 @@
   aspect-ratio: 1;
   margin-bottom: .95rem;
   border-radius: .5rem;
-  color: #275139;
-  background: #e9f0e2;
+  color: var(--tf-action);
+  background: var(--tf-inset);
   font-size: 1.17rem;
   line-height: 1;
 }
 .landing-feature h3 { margin: 0 0 .4rem; font-size: 1.05rem; letter-spacing: -.025em; }
-.landing-feature p { margin: 0; color: #486052; font-size: .92rem; }
+.landing-feature p { margin: 0; color: var(--tf-secondary); font-size: .92rem; }
 
 .landing-roadmap {
   display: grid;
@@ -142,19 +142,19 @@
   align-items: stretch;
   padding: clamp(1.15rem, 3.6vw, 2.6rem);
   border-radius: 1.15rem;
-  background: #e8eee1;
+  background: var(--tf-inset);
 }
-.landing-roadmap .landing-photo { border-color: #c4d0bc; background-color: #d7e3cf; background-image: repeating-linear-gradient(135deg, transparent 0 17px, rgb(33 68 45 / 8%) 17px 18px); color: #394f40; }
+.landing-roadmap .landing-photo { border-color: var(--tf-line); background-color: var(--tf-inset); background-image: repeating-linear-gradient(135deg, transparent 0 17px, rgb(33 68 45 / 8%) 17px 18px); color: var(--tf-text); }
 .landing-roadmap-copy { align-self: center; padding-block: .4rem; }
 .landing-roadmap h2 { max-width: 18ch; margin-bottom: 1rem; }
 .landing-roadmap dl { margin: 0; }
 .landing-roadmap dl > div { padding: .7rem 0; border-top: 1px solid #c7d3c1; }
 .landing-roadmap dt { font-weight: 750; }
-.landing-roadmap dd { margin: .2rem 0 0; color: #415c4a; font-size: .93rem; }
+.landing-roadmap dd { margin: .2rem 0 0; color: var(--tf-secondary); font-size: .93rem; }
 .landing-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: 0 0 1.85rem; border-bottom: 1px solid #d8e2d6; }
 .landing-next h2 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.4rem); }
-.landing-next .landing-button { background: #18382c; color: #fbfaf1; }
-.landing-next .landing-button:hover { background: #275642; }
+.landing-next .landing-button { background: var(--tf-navy); color: #fbfaf1; }
+.landing-next .landing-button:hover { background: var(--tf-band); }
 .landing-footer { padding-block: 1.4rem 1.8rem; }
 
 @media (max-width: 65rem) {
@@ -174,3 +174,5 @@
   .landing-feature-grid { grid-template-columns: minmax(0, 1fr); }
   .landing-hero .landing-photo, .landing-roadmap .landing-photo { aspect-ratio: 1.55; }
 }
+
+.landing-header { flex-wrap:wrap; }

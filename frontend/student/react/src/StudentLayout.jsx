@@ -1,12 +1,14 @@
-import { useRef, useState } from 'react'
+import SidebarAccount from '../../../SidebarAccount'
+import PageIcon from '../../../PageIcon'
+import DesktopSidebar from '../../../DesktopSidebar'
+import { useEffect, useRef, useState } from 'react'
 import './student-layout.css'
 
 const navigation = [
-  { label: 'Workspace', pages: ['Overview', 'Projects', 'Board', 'Project health'] },
-  { label: 'Account', pages: ['Settings'] },
+  { label: 'Workspace', pages: ['Overview', 'Board', 'Projects', 'Project health'] },
 ]
 
-const routes = { Overview: '/overview', Board: '/board', Projects: '/projects', 'Project health': '/project-health', Settings: '/settings' }
+const routes = { Overview: '/overview', Board: '/board', Projects: '/projects', 'Project health': '/project-health' }
 
 export default function StudentLayout({ user, project, page: activePage, onSignOut, children }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -15,23 +17,27 @@ export default function StudentLayout({ user, project, page: activePage, onSignO
     .map((part) => part[0]).join('').toUpperCase()
   const role = project && user && (project.created_by === user.id ? 'Team lead' : 'Team member')
 
-  function closeOnEscape(event) {
-    if (event.key === 'Escape' && menuOpen) {
+  const settingsHref = '/settings' + (project ? '?project=' + project.id : '')
+  const drawer = useRef(null)
+  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 1024px)').matches)
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1024px)')
+    function resize() {
+      setCompact(media.matches)
       setMenuOpen(false)
-      menuButton.current?.focus()
     }
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+
+  function openDrawer() {
+    drawer.current.showModal()
+    setMenuOpen(true)
   }
 
-  return (
-    <div className="student-layout" onKeyDown={closeOnEscape}>
-      <div className="student-mobile-bar">
-        <button ref={menuButton} type="button" className="student-menu-button"
-          aria-controls="student-sidebar" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-          {menuOpen ? 'Close menu' : 'Menu'}
-        </button>
-        <span>TeamFlow</span>
-      </div>
-      <aside id="student-sidebar" className="student-sidebar" data-open={menuOpen}>
+  const sidebarContent = (
+    <>
         <a href="/overview" className="student-sidebar-brand">
           <span className="student-brand-mark" aria-hidden="true" />
           TeamFlow
@@ -43,27 +49,43 @@ export default function StudentLayout({ user, project, page: activePage, onSignO
               <ul className="student-nav-group" aria-label={label}>
                 {pages.map((page) => (
                   <li key={page}>
-                    <a className="student-nav-link" href={routes[page] + (project ? '?project=' + project.id : '')}
-                      aria-current={page === activePage ? 'page' : undefined}>{page}</a>
+                    <a className="student-nav-link" href={routes[page] + (project && page !== 'Board' ? '?project=' + project.id : '')}
+                      aria-current={page === activePage ? 'page' : undefined} aria-label={page} title={page}>
+                      <PageIcon page={page} /><span className="sidebar-page-label">{page}</span>
+                    </a>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
         </nav>
-        <div className="student-sidebar-footer">
-          {user && (
-            <div className="student-sidebar-account">
-              <span className="student-avatar" aria-hidden="true">{initials}</span>
-              <div className="student-account-details">
-                <p className="student-account-name">{user.name}</p>
-                {role && <p className="student-account-role">{role}</p>}
-              </div>
-            </div>
-          )}
-          <button type="button" className="student-sign-out" onClick={onSignOut}>Sign out</button>
-        </div>
-      </aside>
+        <SidebarAccount settingsHref={settingsHref} user={user} initials={initials} role={role}
+          onSignOut={onSignOut} loading={!user} />
+    </>
+  )
+
+  return (
+    <div className="student-layout">
+      <div className="student-mobile-bar">
+        <button ref={menuButton} type="button" className="student-menu-button"
+          aria-label="Open menu" aria-controls="student-sidebar" aria-expanded={menuOpen} onClick={openDrawer}>
+          <span className="navigation-icon" aria-hidden="true" />
+        </button>
+        <span>TeamFlow</span>
+      </div>
+      {compact ? (
+        <dialog ref={drawer} id="student-sidebar" aria-label="Student navigation" className="student-sidebar student-drawer"
+          onClose={() => { setMenuOpen(false); menuButton.current?.focus({ preventScroll: true }) }}
+          onClick={(event) => {
+            if (event.target !== event.currentTarget) return
+            const bounds = event.currentTarget.getBoundingClientRect()
+            if (event.clientX >= bounds.right || event.clientX < bounds.left) event.currentTarget.close()
+          }}>
+          <button type="button" className="drawer-close" aria-label="Close menu"
+            onClick={() => drawer.current.close()}>×</button>
+          {sidebarContent}
+        </dialog>
+      ) : <DesktopSidebar id="student-sidebar" className="student-sidebar">{sidebarContent}</DesktopSidebar>}
       <div className="student-content">{children}</div>
     </div>
   )

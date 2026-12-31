@@ -49,4 +49,46 @@ class StudentTaskBoardTest extends TestCase
         Sanctum::actingAs($lead);
         $this->getJson($url)->assertOk()->assertJsonPath('tasks.0.status', 'done');
     }
+
+    public function test_lead_edits_selected_suggestions_and_existing_cards(): void
+    {
+        [$lead, $member] = User::factory()->count(2)->create()->all();
+        $project = Project::factory()->for($lead, 'leader')->create(['name' => 'Demo']);
+        $project->members()->attach([$lead->id, $member->id]);
+        $draft = $project->taskSuggestions()->create(['title' => 'Draft', 'description' => 'Original']);
+        $other = $project->taskSuggestions()->create(['title' => 'Later', 'description' => 'Later']);
+        $url = "/api/projects/{$project->id}";
+        Sanctum::actingAs($lead);
+        $id = $this->patchJson("$url/task-suggestions/{$draft->id}", [
+            'decision' => 'approve', 'title' => 'Edited', 'description' => 'Revised', 'assignee_id' => $member->id,
+        ])->assertOk()->assertJsonPath('task.title', 'Edited')->assertJsonPath('suggestion.description', 'Revised')->json('task.id');
+        $this->assertSame('pending', $other->fresh()->status);
+        $details = ['title' => 'Updated card', 'description' => 'New details', 'assignee_id' => $lead->id];
+        Sanctum::actingAs($member);
+        $this->patchJson("$url/tasks/$id/details", $details)->assertForbidden();
+        Sanctum::actingAs($lead);
+        $this->patchJson("$url/tasks/$id/details", $details)->assertOk()->assertJsonPath('task.title', 'Updated card');
+        $this->assertDatabaseHas('tasks', ['id' => $id, ...$details]);
+    }
+
+    public function test_only_the_member_lead_can_delete_a_task_from_its_own_project(): void
+    {
+        [$lead, $member, $outsider] = User::factory()->count(3)->create()->all();
+        $project = Project::factory()->for($lead, 'leader')->create(['name' => 'Board']);
+        $project->members()->attach([$lead->id, $member->id]);
+        $other = Project::factory()->for($outsider, 'leader')->create(['name' => 'Other']);
+        $task = $project->tasks()->create(['title' => 'Remove me', 'assignee_id' => $member->id]);
+        $private = $other->tasks()->create(['title' => 'Private', 'assignee_id' => $outsider->id]);
+        $url = "/api/projects/{$project->id}/tasks";
+
+        foreach ([$member, $outsider] as $user) {
+            Sanctum::actingAs($user);
+            $this->deleteJson("$url/$task->id")->assertForbidden();
+        }
+        Sanctum::actingAs($lead);
+        $this->deleteJson("$url/$private->id")->assertNotFound();
+        $this->deleteJson("$url/$task->id")->assertOk();
+        $this->getJson($url)->assertJsonCount(0, 'tasks');
+        $this->assertDatabaseHas('tasks', ['id' => $private->id]);
+    }
 }

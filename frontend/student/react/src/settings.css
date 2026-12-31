@@ -72,11 +72,11 @@
   flex: 0 0 2.55rem;
   height: 2.55rem;
   border: 1px solid var(--line);
-  background: #e5f1e8;
+  background: var(--tf-inset);
   border-radius: 50%;
   font-size: .85rem;
   font-weight: 750;
-  color: #235b47;
+  color: var(--tf-action);
 }
 
 .settings-fields, .settings-inline {

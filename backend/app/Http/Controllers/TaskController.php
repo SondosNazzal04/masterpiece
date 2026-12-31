@@ -28,17 +28,41 @@ class TaskController extends Controller
         $this->requireMembership($request, $project);
         abort_unless($project->created_by === $request->user()->id, 403);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'assignee_id' => ['required', 'integer', Rule::exists('memberships', 'user_id')
-                ->where('project_id', $project->id)],
-        ], ['assignee_id.exists' => 'Choose a member of this project.']);
+        $data = $this->taskDetails($request, $project);
 
         $task = $issues->createTask($project, $data);
         $task = $issues->sync($project, $task)->load('assignee:id,name');
 
         return response()->json(['task' => $task], 201);
+    }
+
+    public function updateDetails(Request $request, Project $project, Task $task): JsonResponse
+    {
+        $this->requireMembership($request, $project);
+        abort_unless($project->created_by === $request->user()->id, 403);
+        $task->update($this->taskDetails($request, $project));
+
+        return response()->json(['task' => $task->load('assignee:id,name')]);
+    }
+
+    public function destroy(Request $request, Project $project, Task $task): JsonResponse
+    {
+        $this->requireMembership($request, $project);
+        abort_unless($project->created_by === $request->user()->id, 403);
+
+        $task->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    private function taskDetails(Request $request, Project $project): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:10000'],
+            'assignee_id' => ['required', 'integer', Rule::exists('memberships', 'user_id')
+                ->where('project_id', $project->id)],
+        ], ['assignee_id.exists' => 'Choose a member of this project.']);
     }
 
     public function update(Request $request, Project $project, Task $task): JsonResponse

@@ -29,7 +29,7 @@
   align-items: center;
   gap: 1.5rem;
   padding: clamp(1.35rem, 3.5vw, 2.5rem);
-  background: linear-gradient(117deg, #143b32, #235445);
+  background: linear-gradient(117deg, var(--tf-navy), var(--tf-band));
   color: #f8fbf8;
   border-radius: 1.15rem;
   min-height: 13rem;
@@ -63,8 +63,8 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.overview-hero .overview-board-link { margin-top: .4rem; color: #17372c; background: #dcf3ad; border-color: #dcf3ad; }
-.overview-hero .overview-board-link:hover { color: #17372c; background: #eefbd3; border-color: #eefbd3; }
+.overview-hero .overview-board-link { margin-top: .4rem; color: var(--tf-navy); background: var(--tf-gold); border-color: var(--tf-gold); }
+.overview-hero .overview-board-link:hover { color: var(--tf-navy); background: #eefbd3; border-color: #eefbd3; }
 
 .overview-completion {
   display: flex;
@@ -73,7 +73,7 @@
   padding: .85rem 1rem .85rem .85rem;
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 1rem;
-  background: #183e34;
+  background: var(--tf-navy);
 }
 
 .overview-completion p { margin: .15rem 0 0; font-size: .8rem; }
@@ -83,7 +83,7 @@
   width: 4.35rem;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(#dcf3ad var(--completion), #42685a var(--completion));
+  background: conic-gradient(var(--tf-gold) var(--completion), var(--tf-band) var(--completion));
 }
 
 .overview-ring > span {
@@ -92,7 +92,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #183e34;
+  background: var(--tf-navy);
   font-size: 1.1rem;
   font-weight: 750;
 }
@@ -150,8 +150,8 @@
 .workload-list { display: grid; gap: .85rem; }
 .workload-label { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .35rem; font-size: .86rem; }
 .workload-label span, .overview-task-list li > span:first-child { overflow-wrap: anywhere; }
-.workload-track { height: .42rem; background: #e6eee9; border-radius: 1rem; overflow: hidden; }
-.workload-track > div { height: 100%; background: #428066; border-radius: inherit; }
+.workload-track { height: .42rem; background: var(--tf-inset); border-radius: 1rem; overflow: hidden; }
+.workload-track > div { height: 100%; background: var(--tf-action); border-radius: inherit; }
 
 .overview-task-list li {
   display: flex;
@@ -166,8 +166,8 @@
 .task-status-pill {
   border-radius: 1rem;
   padding: .25rem .5rem;
-  background: #e9eeeb;
-  color: #3e554c;
+  background: var(--tf-inset);
+  color: var(--tf-secondary);
   font-size: .68rem;
   font-weight: 700;
   white-space: nowrap;

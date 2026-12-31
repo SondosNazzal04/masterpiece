@@ -49,16 +49,16 @@
 }
 
 .project-secondary {
-  background: white;
-  color: #175c4e;
+  background: var(--tf-panel);
+  color: var(--tf-action);
 }
 
 .project-panel a {
-  color: #175c4e;
+  color: var(--tf-action);
 }
 
 .project-github-help summary {
-  color: #175c4e;
+  color: var(--tf-action);
   cursor: pointer;
 }
 

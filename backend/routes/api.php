@@ -56,6 +56,8 @@ Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function 
         ->scopeBindings();
     Route::get('/projects/{project}/tasks', [TaskController::class, 'index']);
     Route::post('/projects/{project}/tasks', [TaskController::class, 'store']);
+    Route::delete('/projects/{project}/tasks/{task}', [TaskController::class, 'destroy'])->scopeBindings();
+    Route::patch('/projects/{project}/tasks/{task}/details', [TaskController::class, 'updateDetails'])->scopeBindings();
     Route::patch('/projects/{project}/tasks/{task}', [TaskController::class, 'update'])->scopeBindings();
     Route::post('/projects/{project}/tasks/{task}/github-issue', [TaskController::class, 'syncGitHubIssue'])
         ->scopeBindings()->middleware('throttle:12,1,task-github-issue');

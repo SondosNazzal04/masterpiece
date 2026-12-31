@@ -13,6 +13,6 @@
 .commit-list li { padding: .7rem 0; border-top: 1px solid var(--border, var(--line)); }
 .commit-list small { display: block; margin-top: .25rem; color: var(--muted); }
 .commit-flags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
-.commit-badge { padding: .2rem .55rem; border-radius: 999px; background: #eff5f1; color: #183b30; font-size: .8rem; font-weight: 600; }
+.commit-badge { padding: .2rem .55rem; border-radius: 999px; background: var(--tf-inset); color: var(--tf-text); font-size: .8rem; font-weight: 600; }
 .commit-badge-warning { background: #fff1da; color: #805017; }
-.commit-note { color: #805017; font-size: .88rem; margin-top: .35rem; }
+.commit-note { color: var(--tf-badge-text); font-size: .88rem; margin-top: .35rem; }

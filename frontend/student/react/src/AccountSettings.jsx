@@ -1,3 +1,5 @@
+import ThemePicker from '../../../ThemePicker'
+import { avatarStyle } from '../../../avatar'
 import { useEffect, useState } from 'react'
 import './settings.css'
 
@@ -51,7 +53,7 @@ function Profile({ user, request, onUpdate }) {
     <section className="settings-card" id="profile" aria-labelledby="profile-title">
       <h2 id="profile-title">Profile</h2>
       <div className="settings-profile">
-        <span className="settings-avatar" aria-hidden="true">{initials}</span>
+        <span className="settings-avatar" style={avatarStyle(user.id)} aria-hidden="true">{initials}</span>
         <div><strong>{user.name}</strong><p>{user.email}</p></div>
       </div>
       <form onSubmit={save}>
@@ -246,11 +248,13 @@ export default function AccountSettings({ user, github, request, onProfileUpdate
       <div className="settings-layout">
         <nav className="settings-navigation" aria-label="Settings sections">
           <a href="#profile">Profile</a>
+          <a href="#appearance">Appearance</a>
           <a href="#teammates">Saved teammates</a>
           <a href="#github-issues">GitHub Issues</a>
         </nav>
         <div className="settings-sections">
           <Profile user={user} request={request} onUpdate={onProfileUpdate} />
+          <section id="appearance" className="settings-card"><h2>Appearance</h2><label>Color theme<ThemePicker /></label></section>
           {connections && <Teammates connections={connections} request={request} onChange={setConnections} />}
           {tokenData && <GitHubTokens tokenData={tokenData} request={request} github={github}
             onChange={setTokenData} onGitHubUpdate={onGitHubUpdate} project={project} />}

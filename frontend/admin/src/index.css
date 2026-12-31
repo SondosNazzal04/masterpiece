@@ -2,14 +2,14 @@
 
 :root {
   font-family: Inter, system-ui, sans-serif;
-  color: #192c24;
-  background: #f4f7f4;
+  color: var(--tf-text);
+  background: var(--tf-page);
   line-height: 1.5;
   font-synthesis: none;
-  --surface: #fff;
-  --border: #dce6df;
-  --muted: #51675d;
-  --primary: #1b644c;
+  --surface: var(--tf-panel);
+  --border: var(--tf-line);
+  --muted: var(--tf-secondary);
+  --primary: var(--tf-action);
   --danger: #9d2222;
 }
 

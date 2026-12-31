@@ -1,14 +1,15 @@
 .student-layout {
   --sidebar-width: 232px;
-  --sidebar-bg: #182d25;
-  --sidebar-hover: #28443a;
+  --sidebar-bg: var(--tf-sidebar);
+  --sidebar-hover: var(--tf-band);
   --sidebar-text: #c0cec5;
   --sidebar-light: #f6faf6;
-  --sidebar-accent: #d9efa9;
+  --sidebar-accent: var(--tf-gold);
   min-height: 100vh;
 }
 
 .student-sidebar {
+  border-inline-end: 1px solid var(--tf-line);
   position: fixed;
   inset: 0 auto 0 0;
   width: var(--sidebar-width);
@@ -40,7 +41,7 @@
   width: .63rem;
   height: .63rem;
   border-radius: 2px;
-  background: #d9efa9;
+  background: var(--tf-gold);
   transform: rotate(45deg);
 }
 
@@ -79,17 +80,9 @@
   text-decoration: none;
 }
 
-.student-nav-link::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #86998d;
-}
-
 .student-nav-link:hover {
   color: white;
-  background: #223b31;
+  background: var(--tf-band);
 }
 
 .student-nav-link[aria-current="page"] {
@@ -98,57 +91,6 @@
   font-weight: 500;
 }
 
-.student-nav-link[aria-current="page"]::before {
-  background: var(--sidebar-accent);
-  box-shadow: 0 0 0 3px rgb(217 239 169 / 17%);
-}
-
-.student-sidebar-footer {
-  display: grid;
-  gap: 12px;
-  margin-top: auto;
-  padding: 16px 20px 4px;
-  border-top: 1px solid var(--sidebar-hover);
-}
-
-.student-sidebar-account {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.student-avatar {
-  display: grid;
-  flex: 0 0 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 50%;
-  background: #38564b;
-  color: #f6faf6;
-  font-size: 11px;
-}
-
-.student-account-details {
-  min-width: 0;
-}
-
-.student-account-name {
-  overflow: hidden;
-  margin: 0;
-  color: #e7e5e4;
-  font-size: 13px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.student-account-role {
-  margin: 0;
-  color: var(--sidebar-text);
-  font-size: 11px;
-}
-
-.student-sidebar .student-sign-out,
 .student-mobile-bar .student-menu-button {
   border-color: #587368;
   background: var(--sidebar-hover);
@@ -168,7 +110,7 @@
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .student-mobile-bar {
     display: flex;
     align-items: center;
@@ -179,21 +121,58 @@
     font-weight: 700;
   }
 
-  .student-sidebar {
-    position: static;
-    width: auto;
+  .student-drawer {
+    margin: 0;
+    width: min(18rem, 84vw);
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-inline-end: 1px solid var(--tf-line);
+    overscroll-behavior: contain;
   }
-
-  .student-sidebar[data-open="false"],
-  .student-sidebar-brand {
-    display: none;
+  .student-drawer:not([open]) { display: none; }
+  .student-drawer[open] { animation: drawer-in 200ms ease-out; }
+  .student-drawer .drawer-close {
+    position: absolute; top: 10px; right: 8px; width: 44px; height: 44px;
+    background: transparent; border: 0; color: var(--sidebar-light); font-size: 1.5rem;
   }
-
-  .student-sidebar-footer {
-    margin-top: 16px;
-  }
+  html:has(.student-drawer[open]) { overflow: hidden; }
 
   .student-content {
     margin-left: 0;
   }
 }
+
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .student-drawer[open] { animation: none; } }
+.student-layout:has(.student-sidebar[data-collapsed="true"]) { --sidebar-width:56px; }
+aside.student-sidebar .student-sidebar-brand { padding-right:3.4rem; }
+
+/* One shared account area in the drawer and both desktop sidebar states. */
+.student-sidebar .rail-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 36px;
+  align-items: center;
+  justify-items: stretch;
+  gap: 4px;
+  padding: 12px 8px 4px;
+  margin-top: auto;
+}
+.student-sidebar .rail-account .rail-control { width: 36px; height: 40px; min-width: 0; }
+.student-sidebar .rail-account .account-link { width: 100%; justify-content: flex-start; gap: 7px; padding: 4px; }
+.student-sidebar .rail-account .rail-avatar { flex: 0 0 32px; margin: 0; background: var(--tf-band); }
+.student-sidebar .rail-account .rail-avatar svg { width: 18px; height: 18px; }
+.student-sidebar .rail-account .account-copy { display: flex; flex-direction: column; min-width: 0; font-size: 12px; text-align: left; }
+.student-sidebar .rail-account .account-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.student-sidebar .rail-account .account-role { color: var(--sidebar-text); font-size: 10px; white-space: nowrap; }
+.student-sidebar .rail-account .account-loading { cursor: default; }
+.student-sidebar .rail-account .rail-control:not(.account-link) .sidebar-page-label { display: none; }
+.student-sidebar[data-collapsed="true"] .student-sidebar-nav { padding-inline: 0; }
+.student-sidebar[data-collapsed="true"] .student-nav-link { width: 44px; height: 44px; margin-inline: auto; justify-content: center; gap: 0; padding: 0; }
+.student-sidebar[data-collapsed="true"] .sidebar-collapse { inset-inline: 0; margin-inline: auto; transform: none; }
+.student-sidebar[data-collapsed="true"] .rail-account { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 8px 0 0; gap: 3px; }
+.student-sidebar[data-collapsed="true"] .rail-account .rail-control { width: 44px; height: 44px; padding: 0; justify-content: center; gap: 0; }
+.student-sidebar[data-collapsed="true"] nav a:is(:hover,:focus-visible) .sidebar-page-label,
+.student-sidebar[data-collapsed="true"] .rail-account .rail-control .sidebar-page-label,
+.student-sidebar[data-collapsed="true"] .rail-account .rail-control:is(:hover,:focus-within) .sidebar-page-label { display: none; }

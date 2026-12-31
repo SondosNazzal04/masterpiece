@@ -1,3 +1,4 @@
+import ThemePicker from '../../../ThemePicker'
 import './landing.css'
 
 const features = [
@@ -53,6 +54,7 @@ export default function LandingPage({ signedIn }) {
           <a href="#features">Features</a>
           <a href="#roadmap">Roadmap</a>
         </nav>
+          <ThemePicker />
         <a className="landing-sign-in" href={signedIn ? '/overview' : '/login'}>{signedIn ? 'Workspace' : 'Sign in'}</a>
       </header>
 

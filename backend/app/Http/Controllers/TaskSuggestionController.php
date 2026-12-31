@@ -48,6 +48,8 @@ class TaskSuggestionController extends Controller
     {
         $this->requireLeader($request, $project);
         $data = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:200'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'decision' => ['required', Rule::in(['approve', 'decline'])],
             'assignee_id' => ['exclude_unless:decision,approve', 'required', 'integer',
                 Rule::exists('memberships', 'user_id')->where('project_id', $project->id)],
@@ -63,6 +65,12 @@ class TaskSuggestionController extends Controller
             }
 
             abort_unless($suggestion->status === 'pending', 409, 'This suggestion was already reviewed.');
+            if ($status === 'approved') {
+                $suggestion->title = $data['title'] ?? $suggestion->title;
+                if (array_key_exists('description', $data)) {
+                    $suggestion->description = $data['description'] ?? '';
+                }
+            }
             $task = $status === 'approved' ? $issues->createTask($project, [
                 'title' => $suggestion->title,
                 'description' => $suggestion->description,
