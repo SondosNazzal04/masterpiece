@@ -1,3 +1,4 @@
+import { SidebarSkeleton } from '../../../PageSkeleton'
 import SidebarAccount from '../../../SidebarAccount'
 import PageIcon from '../../../PageIcon'
 import DesktopSidebar from '../../../DesktopSidebar'
@@ -10,7 +11,7 @@ const navigation = [
 
 const routes = { Overview: '/overview', Board: '/board', Projects: '/projects', 'Project health': '/project-health' }
 
-export default function StudentLayout({ user, project, page: activePage, onSignOut, children }) {
+export default function StudentLayout({ user, project, page: activePage, onSignOut, onNavigate, loading = false, children }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef(null)
   const initials = user?.name.trim().split(/\s+/).slice(0, 2)
@@ -36,7 +37,19 @@ export default function StudentLayout({ user, project, page: activePage, onSignO
     setMenuOpen(true)
   }
 
-  const sidebarContent = (
+  function handleNavigation(event) {
+    if (!onNavigate || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    const anchor = event.target.closest('a[href]')
+    if (!anchor || anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) return
+    const url = new URL(anchor.href, window.location.origin)
+    if (url.origin !== window.location.origin || ![...Object.values(routes), '/settings'].includes(url.pathname)) return
+    if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return
+    event.preventDefault()
+    if (drawer.current?.open) drawer.current.close()
+    onNavigate(url)
+  }
+
+  const sidebarContent = loading ? <SidebarSkeleton /> : (
     <>
         <a href="/overview" className="student-sidebar-brand">
           <span className="student-brand-mark" aria-hidden="true" />
@@ -65,7 +78,7 @@ export default function StudentLayout({ user, project, page: activePage, onSignO
   )
 
   return (
-    <div className="student-layout">
+    <div className="student-layout" onClick={handleNavigation}>
       <div className="student-mobile-bar">
         <button ref={menuButton} type="button" className="student-menu-button"
           aria-label="Open menu" aria-controls="student-sidebar" aria-expanded={menuOpen} onClick={openDrawer}>

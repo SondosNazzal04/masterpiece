@@ -172,7 +172,7 @@ aside.student-sidebar .student-sidebar-brand { padding-right:3.4rem; }
 .student-sidebar[data-collapsed="true"] .student-nav-link { width: 44px; height: 44px; margin-inline: auto; justify-content: center; gap: 0; padding: 0; }
 .student-sidebar[data-collapsed="true"] .sidebar-collapse { inset-inline: 0; margin-inline: auto; transform: none; }
 .student-sidebar[data-collapsed="true"] .rail-account { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 8px 0 0; gap: 3px; }
-.student-sidebar[data-collapsed="true"] .rail-account .rail-control { width: 44px; height: 44px; padding: 0; justify-content: center; gap: 0; }
+.student-sidebar[data-collapsed="true"] .rail-account .rail-control { box-sizing: border-box; width: 44px; height: 44px; padding: 0; margin-inline: auto; justify-self: center; align-items: center; justify-content: center; gap: 0; }
 .student-sidebar[data-collapsed="true"] nav a:is(:hover,:focus-visible) .sidebar-page-label,
 .student-sidebar[data-collapsed="true"] .rail-account .rail-control .sidebar-page-label,
 .student-sidebar[data-collapsed="true"] .rail-account .rail-control:is(:hover,:focus-within) .sidebar-page-label { display: none; }

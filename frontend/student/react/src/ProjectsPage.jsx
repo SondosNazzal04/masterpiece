@@ -1,3 +1,4 @@
+import PageSkeleton from '../../../PageSkeleton'
 import { useEffect, useState } from 'react'
 import './projects.css'
 
@@ -36,7 +37,7 @@ function Invitations({ request, onJoin }) {
       {error && <p role="alert">{error}</p>}
       {!invitations && (error
         ? <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry invitations</button>
-        : <p role="status">Loading invitations…</p>)}
+        : <PageSkeleton heading={false} section label="Loading invitations" />)}
       {invitations?.length === 0 && <p>No pending invitations.</p>}
       {invitations?.map((invitation) => (
         <article className="project-item" key={invitation.id}>
@@ -107,7 +108,7 @@ function ProjectDetails({ project, user, request }) {
         <p role="alert">{error}</p>
         <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry project</button>
       </div>
-    ) : <p role="status">Loading project…</p>
+    ) : <PageSkeleton heading={false} section label="Loading project details" />
   }
 
   const repository = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(details.project.github_url ?? '')

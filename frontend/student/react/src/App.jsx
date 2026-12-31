@@ -1,3 +1,4 @@
+import PageSkeleton from '../../../PageSkeleton'
 import { avatarStyle } from '../../../avatar'
 import { useEffect, useRef, useState } from 'react'
 import { clearSession, readSession, saveSession } from '../../../session'
@@ -61,8 +62,16 @@ function Board({ projects, user, request }) {
 
   useEffect(() => {
     let current = true
-    Promise.all(projects.map(async (item) => [item.id, await request('/projects/' + item.id + '/tasks')])).then(
-      (data) => { if (current) setBoards(Object.fromEntries(data)) },
+    request('/board').then(
+      ({ boards: nextBoards }) => {
+        if (!current) return
+        if (projects.some((item) => !nextBoards[item.id])) {
+          setBoards(null)
+          setError('Your project access changed. Refresh the workspace to update your projects.')
+          return
+        }
+        setBoards(nextBoards)
+      },
       (failure) => { if (current) setError(failure.message) },
     )
     return () => { current = false }
@@ -154,11 +163,11 @@ function Board({ projects, user, request }) {
         <p role="alert">{error}</p>
         <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry board</button>
       </div>
-    ) : <p role="status">Loading tasks…</p>
+    ) : <PageSkeleton page="Board" label="Loading task board" />
   }
 
   const visibleTasks = projects.filter((item) => !filter || item.id === filter)
-    .flatMap((item) => boards[item.id].tasks.map((task) => ({ ...task, project_id: item.id })))
+    .flatMap((item) => boards[item.id].tasks.map((task) => ({ ...task, project_id: item.id, project_name: item.name })))
     .filter((task) => !mine || task.assignee_id === user.id)
   const task = visibleTasks.find((item) => item.id === opened)
   const owner = projects.find((item) => item.id === task?.project_id)
@@ -289,23 +298,26 @@ function Board({ projects, user, request }) {
               <div className="column-cards">
                 {tasks.length === 0 && <p className="empty">No tasks</p>}
                 {tasks.map((task) => {
+                  const isNew = Date.parse(task.created_at) > Date.now() - 24 * 60 * 60 * 1000
                   const assignedToMe = task.assignee_id === user.id
                   const assignee = assignedToMe ? user.name : task.assignee?.name
                   const initials = assignee?.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
                   const draggable = assignedToMe && !pending && syncingTask === null
                   return (
-                    <button key={task.id} className="task board-card" data-mine={assignedToMe}
-                      aria-label={task.title + ', ' + (assignedToMe ? 'assigned to you' : assignee ?? 'Unassigned')}
+                    <button key={task.id} className="task board-card" title={task.title} data-mine={assignedToMe}
+                      aria-label={task.title + (filter ? '' : ', ' + task.project_name) + (isNew ? ', new, ' : ', ') + (assignedToMe ? 'assigned to you' : assignee ?? 'Unassigned')}
                       onClick={() => { setEditing(false); setOpened(task.id) }} draggable={draggable}
                       onDragStart={(event) => { event.dataTransfer.setData('text/plain', String(task.id)); setDragging(task) }}
                       onDragEnd={() => { setDragging(null); setTarget(null) }}>
+                      {!filter && <span className="card-project" title={task.project_name}>{task.project_name}</span>}
                       <span className="card-heading">
                         <strong>{task.title}</strong>
                         {draggable && <span className="card-grip" aria-hidden="true" />}
                       </span>
                       <span className="card-meta">
-                        {initials && <span className="card-initials" style={avatarStyle(task.assignee_id)} aria-hidden="true">{initials}</span>}
+                        {initials && <span className="card-initials" title={assignee} style={avatarStyle(task.assignee_id)} aria-hidden="true">{initials}</span>}
                         <span className="card-assignee-name">{assignee ?? 'Unassigned'}</span>
+                        {isNew && <span className="card-new" title="Created in the last 24 hours">New</span>}
                       </span>
                     </button>
                   )
@@ -334,8 +346,8 @@ function Board({ projects, user, request }) {
           }}>
             <label>Title<input name="title" defaultValue={task.title} required maxLength={200} /></label>
             <label>Description<textarea name="description" defaultValue={task.description ?? ''} maxLength={10000} /></label>
-            <label>Assignee<select name="assignee_id" defaultValue={task.assignee_id ?? ''} required>
-              <option value="" disabled>Choose a teammate</option>
+            <label>Assignee<select name="assignee_id" defaultValue={task.assignee_id ?? ''}>
+              <option value="">Unassigned</option>
               {boards[owner.id].members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
             </select></label>
             <div className="suggestion-actions">
@@ -403,14 +415,15 @@ function Board({ projects, user, request }) {
 }
 
 function Workspace({ token, onSignOut }) {
-  const pathname = window.location.pathname
-  const startPage = pathname === '/' && !new URLSearchParams(window.location.search).has('project')
+  const [route, setRoute] = useState(() => window.location.pathname + window.location.search + window.location.hash)
+  const locationUrl = new URL(route, window.location.origin)
+  const pathname = locationUrl.pathname
+  const startPage = pathname === '/' && !locationUrl.searchParams.has('project')
     ? 'Overview' : 'Board'
   const page = {
     '/overview': 'Overview', '/projects': 'Projects', '/project-health': 'Project health', '/settings': 'Settings',
   }[pathname] ?? startPage
   const [workspace, setWorkspace] = useState(null)
-  const [accountUser, setAccountUser] = useState(null)
   const [selected, setSelected] = useState(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -420,19 +433,15 @@ function Workspace({ token, onSignOut }) {
     try {
       return await api(path, token, options)
     } catch (failure) {
-      if (failure.status === 401) onSignOut()
+      if (failure.status === 401 || (failure.status === 403 && failure.message === 'Your account is not active.')) onSignOut()
       throw failure
     }
   })
 
   useEffect(() => {
     let current = true
-    const account = request('/user').then((response) => {
-      if (current && response.user.role !== 'admin') setAccountUser(response.user)
-      return response
-    })
-    Promise.all([account, request('/projects')]).then(
-      ([{ user, github }, { projects }]) => {
+    request('/workspace').then(
+      ({ user, github, projects }) => {
         if (current) {
           if (user.role === 'admin') {
             window.location.replace('/admin/')
@@ -447,6 +456,31 @@ function Workspace({ token, onSignOut }) {
     )
     return () => { current = false }
   }, [request, attempt])
+
+  function applyRoute(url) {
+    const id = Number(url.searchParams.get('project'))
+    if (id && workspace?.projects.some((item) => item.id === id)) setSelected(id)
+    setRoute(url.pathname + url.search + url.hash)
+  }
+
+  function navigate(url) {
+    const next = url.pathname + url.search + url.hash
+    if (next === route) return
+    window.history.pushState(null, '', next)
+    applyRoute(url)
+    window.scrollTo(0, 0)
+  }
+
+  useEffect(() => {
+    function onPopState() {
+      const url = new URL(window.location.href)
+      const id = Number(url.searchParams.get('project'))
+      if (id && workspace?.projects.some((item) => item.id === id)) setSelected(id)
+      setRoute(url.pathname + url.search + url.hash)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [workspace?.projects])
 
   async function signOut() {
     try {
@@ -489,7 +523,7 @@ function Workspace({ token, onSignOut }) {
   }
 
   return (
-    <StudentLayout user={workspace?.user ?? accountUser} project={project} page={page} onSignOut={signOut}>
+    <StudentLayout user={workspace?.user} project={project} page={page} onSignOut={signOut} onNavigate={navigate} loading={!workspace && !error}>
       <main className={page === 'Board' ? 'workspace board-workspace' : 'workspace'}>
         {error && <p role="alert">{error}</p>}
         {new URLSearchParams(window.location.search).get('notice') === 'admin-required' && (
@@ -497,7 +531,7 @@ function Workspace({ token, onSignOut }) {
         )}
         {!workspace && (error
           ? <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry</button>
-          : <p role="status">Loading projects…</p>)}
+          : <PageSkeleton page={page} label={'Loading ' + page.toLowerCase()} />)}
         {workspace && page !== 'Settings' && !githubConfigured && !workspace.github.setup_skipped && (
           <section className="github-prompt github-onboarding">
             <div>
@@ -532,10 +566,10 @@ function Workspace({ token, onSignOut }) {
           <p>You are not a member of any projects yet. <a href="/projects">Open Projects</a></p>
         )}
         {project && page === 'Board' && (
-          <Board projects={workspace.projects} user={workspace.user} request={request} />
+          <Board key={locationUrl.search} projects={workspace.projects} user={workspace.user} request={request} />
         )}
       </main>
-      {page === 'Board' && <footer className="board-footer"><a href="/">TeamFlow</a></footer>}
+      {workspace && page === 'Board' && <footer className="board-footer"><a href="/">TeamFlow</a></footer>}
     </StudentLayout>
   )
 }

@@ -15,12 +15,36 @@ class TaskController extends Controller
     {
         $this->requireMembership($request, $project);
 
-        return response()->json([
-            'members' => $project->members()->orderBy('name')->get(['users.id', 'users.name'])
-                ->makeHidden('pivot'),
-            'tasks' => $project->tasks()->with('assignee:id,name')->latest('id')->get(),
-            'github_issue_configured' => $project->created_by === $request->user()->id && $issues->configured($project),
+        return response()->json($this->boardData($project, $request->user()->id, $issues));
+    }
+
+    public function board(Request $request, GitHubIssueSync $issues): JsonResponse
+    {
+        $user = $request->user();
+        $projects = $user->projects()->with([
+            'members' => fn ($query) => $query->orderBy('name')->select('users.id', 'users.name'),
+            'tasks' => fn ($query) => $query->with('assignee:id,name')->latest('id'),
+        ])->get();
+        $boards = $projects->mapWithKeys(fn (Project $project) => [
+            $project->id => $this->boardData($project, $user->id, $issues),
         ]);
+
+        return response()->json(['boards' => (object) $boards->all()])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function boardData(Project $project, int $userId, GitHubIssueSync $issues): array
+    {
+        $members = $project->relationLoaded('members')
+            ? $project->members : $project->members()->orderBy('name')->get(['users.id', 'users.name']);
+        $tasks = $project->relationLoaded('tasks')
+            ? $project->tasks : $project->tasks()->with('assignee:id,name')->latest('id')->get();
+
+        return [
+            'members' => $members->makeHidden('pivot'),
+            'tasks' => $tasks,
+            'github_issue_configured' => $project->created_by === $userId && $issues->configured($project),
+        ];
     }
 
     public function store(Request $request, Project $project, GitHubIssueSync $issues): JsonResponse
@@ -40,7 +64,7 @@ class TaskController extends Controller
     {
         $this->requireMembership($request, $project);
         abort_unless($project->created_by === $request->user()->id, 403);
-        $task->update($this->taskDetails($request, $project));
+        $task->update($this->taskDetails($request, $project, allowUnassigned: true));
 
         return response()->json(['task' => $task->load('assignee:id,name')]);
     }
@@ -55,12 +79,12 @@ class TaskController extends Controller
         return response()->json(['deleted' => true]);
     }
 
-    private function taskDetails(Request $request, Project $project): array
+    private function taskDetails(Request $request, Project $project, bool $allowUnassigned = false): array
     {
         return $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:10000'],
-            'assignee_id' => ['required', 'integer', Rule::exists('memberships', 'user_id')
+            'assignee_id' => [$allowUnassigned ? 'nullable' : 'required', 'integer', Rule::exists('memberships', 'user_id')
                 ->where('project_id', $project->id)],
         ], ['assignee_id.exists' => 'Choose a member of this project.']);
     }

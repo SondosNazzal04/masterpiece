@@ -1,3 +1,4 @@
+import PageSkeleton from './PageSkeleton'
 import { useId, useState } from 'react'
 import { formatDate, useResource } from './resource'
 import './github-commit-review.css'
@@ -32,7 +33,7 @@ function CommitActivity({ activity, flaggedOnly, onFilter }) {
     <p role="alert">{error.message}</p>
     <button type="button" onClick={reload}>Try again</button>
   </div>
-  if (!data) return <p className="muted" role="status">Checking recent commits…</p>
+  if (!data) return <PageSkeleton heading={false} section label="Checking recent commits" />
   if (data.state !== 'available') return <div className="commit-empty">
     <p className="muted" role="status">{data.message}</p>
     {data.state === 'unavailable' && <button type="button" onClick={reload}>Try again</button>}

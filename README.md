@@ -11,6 +11,9 @@ cd backend
 php artisan migrate
 php artisan db:seed
 php artisan serve --host=127.0.0.1
+
+# Or, on Windows/XAMPP, run only this instead of artisan serve:
+# .\serve-local.ps1
 ```
 
 The local seeder prompts for a shared password for eight student accounts. It adds four projects with members, 24 tasks, and task checklists. Rerunning it preserves edits to the seeded records and leaves existing accounts and projects intact.

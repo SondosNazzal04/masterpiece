@@ -1,3 +1,5 @@
+import PageSkeleton from '../../PageSkeleton'
+
 export function LoadState({ resource, children, label = 'Loading…' }) {
   if (resource.error) {
     return <div className="alert" role="alert">
@@ -5,7 +7,7 @@ export function LoadState({ resource, children, label = 'Loading…' }) {
       <button onClick={resource.reload}>Try again</button>
     </div>
   }
-  return resource.data === undefined ? <p className="panel" role="status">{label}</p> : children(resource.data)
+  return resource.data === undefined ? <PageSkeleton heading={false} label={label} /> : children(resource.data)
 }
 
 export function Status({ value }) {

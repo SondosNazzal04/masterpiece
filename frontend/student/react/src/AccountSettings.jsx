@@ -1,3 +1,4 @@
+import PageSkeleton from '../../../PageSkeleton'
 import ThemePicker from '../../../ThemePicker'
 import { avatarStyle } from '../../../avatar'
 import { useEffect, useState } from 'react'
@@ -239,6 +240,8 @@ export default function AccountSettings({ user, github, request, onProfileUpdate
     return () => { current = false }
   }, [request, attempt])
 
+  if (!tokenData && !error) return <PageSkeleton page="Settings" label="Loading account settings" />
+
   return (
     <div className="account-settings">
       <header className="settings-header">
@@ -258,7 +261,6 @@ export default function AccountSettings({ user, github, request, onProfileUpdate
           {connections && <Teammates connections={connections} request={request} onChange={setConnections} />}
           {tokenData && <GitHubTokens tokenData={tokenData} request={request} github={github}
             onChange={setTokenData} onGitHubUpdate={onGitHubUpdate} project={project} />}
-          {!tokenData && !error && <p role="status">Loading account settings…</p>}
           {error && (
             <div className="settings-card">
               <p role="alert">{error}</p>

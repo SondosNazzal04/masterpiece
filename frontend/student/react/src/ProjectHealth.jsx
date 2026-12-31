@@ -1,9 +1,12 @@
+import PageSkeleton from '../../../PageSkeleton'
 import GitHubCommitReview from '../../../GitHubCommitReview'
 import { useResource } from '../../../resource'
 import './overview.css'
 
 export default function ProjectHealth({ project, projects, request, onSelect }) {
   const details = useResource(request, project ? `/projects/${project.id}` : null)
+
+  if (project && !details.data && !details.error) return <PageSkeleton page="Project health" label="Loading project health" />
 
   return (
     <div className="overview">
@@ -26,7 +29,7 @@ export default function ProjectHealth({ project, projects, request, onSelect }) 
         {project && !details.data && (details.error ? <>
           <p role="alert">{details.error.message}</p>
           <button type="button" onClick={details.reload}>Try again</button>
-        </> : <p role="status">Loading project…</p>)}
+        </> : <PageSkeleton heading={false} section label="Loading project" />)}
         {details.data && <GitHubCommitReview key={`${project.id}:${details.data.project.github_url ?? ''}`}
           project={details.data.project} request={request}
           setup={<p className="muted">For an existing project, ask a TeamFlow administrator to add the repository URL.</p>} />}

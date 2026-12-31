@@ -51,7 +51,7 @@ class TaskSuggestionController extends Controller
             'title' => ['sometimes', 'required', 'string', 'max:200'],
             'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'decision' => ['required', Rule::in(['approve', 'decline'])],
-            'assignee_id' => ['exclude_unless:decision,approve', 'required', 'integer',
+            'assignee_id' => ['exclude_unless:decision,approve', 'nullable', 'integer',
                 Rule::exists('memberships', 'user_id')->where('project_id', $project->id)],
         ], ['assignee_id.exists' => 'Choose a member of this project.']);
         $status = $data['decision'] === 'approve' ? 'approved' : 'declined';
@@ -74,7 +74,7 @@ class TaskSuggestionController extends Controller
             $task = $status === 'approved' ? $issues->createTask($project, [
                 'title' => $suggestion->title,
                 'description' => $suggestion->description,
-                'assignee_id' => $data['assignee_id'],
+                'assignee_id' => $data['assignee_id'] ?? null,
             ]) : null;
             $suggestion->update(['status' => $status, 'task_id' => $task?->id]);
 

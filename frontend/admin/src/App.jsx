@@ -1,3 +1,4 @@
+import PageSkeleton, { SidebarSkeleton, SkeletonBar } from '../../PageSkeleton'
 import ThemePicker from '../../ThemePicker'
 import { useCallback, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
@@ -86,6 +87,14 @@ function App() {
     }
     clearSession()
     window.location.replace('/login')
+  }
+
+  if (!user && !sessionError) {
+    const collapsed = localStorage.getItem('teamflow.admin-sidebar.collapsed') === 'true'
+    return <div className="admin-shell tf-admin-loading-shell">
+      <aside className="admin-sidebar" data-collapsed={collapsed} style={{ display: 'flex', flexDirection: 'column' }}><SidebarSkeleton count={6} /></aside>
+      <div className="admin-main"><header className="tf-admin-skeleton-header"><SkeletonBar className="tf-skeleton-line" /></header><main className="page platform-page"><PageSkeleton label={token ? 'Checking administrator session' : 'Opening TeamFlow sign-in'} /></main></div>
+    </div>
   }
 
   if (!user) {

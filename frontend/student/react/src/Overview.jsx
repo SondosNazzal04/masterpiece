@@ -1,3 +1,4 @@
+import PageSkeleton from '../../../PageSkeleton'
 import { useEffect, useState } from 'react'
 import { statusLabels } from './task-statuses'
 import './overview.css'
@@ -52,6 +53,8 @@ function ProjectOverview({ project, user, request }) {
     return () => { current = false }
   }, [request, project.id, attempt])
 
+  if (!data && !error) return <PageSkeleton page="Overview" heading={false} label="Loading project overview" />
+
   const tasks = data?.tasks ?? []
   const done = tasks.filter((task) => task.status === 'done').length
   const completion = tasks.length ? Math.round(done / tasks.length * 100) : 0
@@ -86,7 +89,6 @@ function ProjectOverview({ project, user, request }) {
           <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry overview</button>
         </section>
       )}
-      {!data && !error && <p className="overview-loading" role="status">Loading project activity…</p>}
       {data && (
         <>
           <dl className="overview-metrics">

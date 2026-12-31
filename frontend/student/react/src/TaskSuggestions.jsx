@@ -1,3 +1,4 @@
+import PageSkeleton from '../../../PageSkeleton'
 import { useEffect, useState } from 'react'
 
 export default function TaskSuggestions({ project, members, request, onTaskApproved, onBusy, onDirty }) {
@@ -8,6 +9,8 @@ export default function TaskSuggestions({ project, members, request, onTaskAppro
   const [attempt, setAttempt] = useState(0)
   const [checked, setChecked] = useState({})
   const [drafts, setDrafts] = useState({})
+  const [openEditor, setOpenEditor] = useState(null)
+
   const endpoint = '/projects/' + project.id
 
   useEffect(() => {
@@ -52,15 +55,11 @@ export default function TaskSuggestions({ project, members, request, onTaskAppro
 
   function addSelected() {
     const selected = pendingSuggestions.filter((item) => checked[item.id])
-    for (const item of selected) {
-      const editor = document.getElementById('suggestion-editor-' + item.id)
-      const invalid = editor.querySelector(':invalid')
-      if (invalid) {
-        editor.showPopover()
-        invalid.focus()
-        invalid.reportValidity()
-        return
-      }
+    const missingTitle = selected.find((item) => !(drafts[item.id]?.title ?? item.title).trim())
+    if (missingTitle) {
+      setOpenEditor(missingTitle.id)
+      setError('Enter a title for the selected suggestion.')
+      return
     }
     act('add', async () => {
       for (const item of selected) {
@@ -74,6 +73,7 @@ export default function TaskSuggestions({ project, members, request, onTaskAppro
   }
 
   const pendingSuggestions = suggestions?.filter((item) => item.status === 'pending') ?? []
+  const selectedCount = pendingSuggestions.filter((item) => checked[item.id]).length
   const dirty = pendingSuggestions.some((item) => checked[item.id] ||
     Object.entries(drafts[item.id] ?? {}).some(([field, value]) => value !== (item[field] ?? '')))
   useEffect(() => { onDirty(dirty) }, [dirty, onDirty])
@@ -90,7 +90,7 @@ export default function TaskSuggestions({ project, members, request, onTaskAppro
           </button>
         ) : error
           ? <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry suggestions</button>
-          : <p role="status">Loading suggestions…</p>}
+          : <PageSkeleton heading={false} section label="Loading suggestions" />}
         {pendingSuggestions.length > 0 && <div className="suggestion-list">
           {pendingSuggestions.map((item) => {
             const draft = drafts[item.id] ?? {}
@@ -101,24 +101,27 @@ export default function TaskSuggestions({ project, members, request, onTaskAppro
                   onChange={(event) => setChecked({ ...checked, [item.id]: event.target.checked })} />
                 {draft.title || item.title}
               </label>
-              <button type="button" className="suggestion-secondary" popoverTarget={editorId}
-                aria-label={'Edit details for ' + item.title}>Details</button>
-              <div id={editorId} popover="auto" className="suggestion-editor" aria-label="Suggestion details">
-                <label>Title<input value={draft.title ?? item.title} required maxLength={200}
+              <button type="button" className="suggestion-secondary" aria-controls={editorId} aria-expanded={openEditor === item.id}
+                onClick={() => setOpenEditor(openEditor === item.id ? null : item.id)}>
+                {openEditor === item.id ? 'Hide details' : 'Edit details'}
+              </button>
+              {(checked[item.id] || openEditor === item.id || draft.assignee_id) && <label className="suggestion-assignee">
+                <span>Assignee</span>
+                <select value={draft.assignee_id ?? ''} onChange={(event) => edit(item, 'assignee_id', event.target.value)}>
+                  <option value="">Assign later</option>
+                  {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                </select>
+              </label>}
+              <div id={editorId} hidden={openEditor !== item.id} className="suggestion-fields">
+                <label>Title<input value={draft.title ?? item.title} maxLength={200}
                   onChange={(event) => edit(item, 'title', event.target.value)} /></label>
                 <label>Description<textarea value={draft.description ?? item.description ?? ''} maxLength={10000}
                   onChange={(event) => edit(item, 'description', event.target.value)} /></label>
-                <label>Assignee<select value={draft.assignee_id ?? ''} required
-                  onChange={(event) => edit(item, 'assignee_id', event.target.value)}>
-                  <option value="" disabled>Choose a teammate</option>
-                  {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
-                </select></label>
-                <button type="button" popoverTarget={editorId} popoverTargetAction="hide">Done</button>
               </div>
             </fieldset>
           })}
-          <button onClick={addSelected} disabled={Boolean(pending) || !pendingSuggestions.some((item) => checked[item.id])}>
-            {pending === 'add' ? 'Adding…' : 'Add selected'}
+          <button onClick={addSelected} disabled={Boolean(pending) || !selectedCount}>
+            {pending === 'add' ? 'Adding…' : selectedCount ? 'Add ' + selectedCount + (selectedCount === 1 ? ' task' : ' tasks') : 'Add selected'}
           </button>
         </div>}
         {reviewedSuggestions.length > 0 && (

@@ -91,4 +91,19 @@ class StudentTaskBoardTest extends TestCase
         $this->getJson($url)->assertJsonCount(0, 'tasks');
         $this->assertDatabaseHas('tasks', ['id' => $private->id]);
     }
+
+    public function test_ai_task_can_be_added_unassigned_and_assigned_later(): void
+    {
+        [$lead, $member] = User::factory()->count(2)->create()->all();
+        $project = Project::factory()->for($lead, 'leader')->create(['name' => 'Demo']);
+        $project->members()->attach([$lead->id, $member->id]);
+        $draft = $project->taskSuggestions()->create(['title' => 'Review', 'description' => 'Review the demo']);
+        Sanctum::actingAs($lead);
+        $url = "/api/projects/{$project->id}";
+        $id = $this->patchJson("$url/task-suggestions/$draft->id", ['decision' => 'approve'])
+            ->assertOk()->assertJsonPath('task.assignee_id', null)->json('task.id');
+        $this->assertDatabaseHas('tasks', ['id' => $id, 'assignee_id' => null]);
+        $this->patchJson("$url/tasks/$id/details", ['title' => 'Review', 'assignee_id' => $member->id])
+            ->assertOk()->assertJsonPath('task.assignee_id', $member->id);
+    }
 }
