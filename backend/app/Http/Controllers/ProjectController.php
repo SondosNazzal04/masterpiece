@@ -58,8 +58,10 @@ class ProjectController extends Controller
 
         return response()->json([
             'project' => $project->makeVisible('github_url'),
-            'members' => $project->members()->orderBy('name')->get(['users.id', 'users.name', 'users.username'])
-                ->makeHidden('pivot'),
+            'members' => $project->members()->orderBy('name')->get(['users.id', 'users.name', 'users.username', 'users.skills_profile'])
+                ->map(fn ($member) => [...$member->only(['id', 'name', 'username']),
+                    'skills' => array_slice($member->skills_profile['skills'] ?? [], 0, 3),
+                ]),
             'suggestions' => $project->created_by === $userId
                 ? $project->taskSuggestions()->latest('id')->get()
                 : [],

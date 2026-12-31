@@ -1,0 +1,13 @@
+.skills-page { display: grid; gap: 1rem; max-width: 52rem; margin-inline: auto; }
+.skills-page header p { color: var(--muted); max-width: 68ch; }
+.skills-page fieldset { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.skills-tags { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; }
+.skills-tags li { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; padding: .25rem .7rem; border-radius: 1rem; background: var(--surface-muted); overflow-wrap: anywhere; }
+.skills-tags button { padding: 0 .25rem; border: 0; background: transparent; color: var(--muted); }
+.skill-entry { display: flex; align-items: center; gap: .6rem; }
+.skill-entry button { flex-shrink: 0; }
+.skills-project { display: grid; gap: .7rem; border-top: 1px solid var(--line); padding-block: 1rem; }
+.skills-project p { white-space: pre-wrap; }
+.skills-choice { display: flex; align-items: center; gap: .6rem; }
+.skills-choice input { width: auto; }
+.skills-import h3 { margin: 0; }

@@ -64,7 +64,7 @@ class TaskController extends Controller
     {
         $this->requireMembership($request, $project);
         abort_unless($project->created_by === $request->user()->id, 403);
-        $task->update($this->taskDetails($request, $project, allowUnassigned: true));
+        $task->update($this->taskDetails($request, $project));
 
         return response()->json(['task' => $task->load('assignee:id,name')]);
     }
@@ -79,12 +79,12 @@ class TaskController extends Controller
         return response()->json(['deleted' => true]);
     }
 
-    private function taskDetails(Request $request, Project $project, bool $allowUnassigned = false): array
+    private function taskDetails(Request $request, Project $project): array
     {
         return $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:10000'],
-            'assignee_id' => [$allowUnassigned ? 'nullable' : 'required', 'integer', Rule::exists('memberships', 'user_id')
+            'assignee_id' => ['nullable', 'integer', Rule::exists('memberships', 'user_id')
                 ->where('project_id', $project->id)],
         ], ['assignee_id.exists' => 'Choose a member of this project.']);
     }

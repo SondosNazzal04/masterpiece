@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from 'react'
 import './student-layout.css'
 
 const navigation = [
-  { label: 'Workspace', pages: ['Overview', 'Board', 'Projects', 'Project health'] },
+  { label: 'Workspace', pages: ['Overview', 'Board', 'Projects', 'Project health', 'Skills Profile'] },
 ]
 
-const routes = { Overview: '/overview', Board: '/board', Projects: '/projects', 'Project health': '/project-health' }
+const routes = { Overview: '/overview', Board: '/board', Projects: '/projects', 'Project health': '/project-health', 'Skills Profile': '/skills' }
 
 export default function StudentLayout({ user, project, page: activePage, onSignOut, onNavigate, loading = false, children }) {
   const [menuOpen, setMenuOpen] = useState(false)

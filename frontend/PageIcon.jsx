@@ -1,4 +1,5 @@
 const paths = {
+  'Skills Profile': 'M3 4h18v16H3z M7 9a2 2 0 1 0 4 0 2 2 0 0 0-4 0 M5 16q4-6 8 0 M15 8h3 M15 12h3',
   Overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   Board: 'M3 4h18v16H3z M9 4v16 M15 4v16 M5 8h2 M11 8h2 M17 8h2',
   Projects: 'M3 7V5h6l2 2h10v12H3z',

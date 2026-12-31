@@ -3,6 +3,7 @@ import { avatarStyle } from '../../../avatar'
 import { useEffect, useRef, useState } from 'react'
 import { clearSession, readSession, saveSession } from '../../../session'
 import AccountSettings from './AccountSettings'
+import SkillsProfile from './SkillsProfile'
 import { api } from './api'
 import AuthScreen from './AuthScreen'
 import LandingPage from './LandingPage'
@@ -244,8 +245,8 @@ function Board({ projects, user, request }) {
           <form ref={manualForm} key={project.id} hidden={aiMode} onSubmit={createTask}>
             <label>Title<input name="title" maxLength={200} required /></label>
             <label>Assignee
-              <select name="assignee_id" defaultValue="" required>
-                <option value="" disabled>Choose a teammate</option>
+              <select name="assignee_id" defaultValue="">
+                <option value="">Assign later</option>
                 {board.members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
               </select>
             </label>
@@ -421,6 +422,7 @@ function Workspace({ token, onSignOut }) {
   const startPage = pathname === '/' && !locationUrl.searchParams.has('project')
     ? 'Overview' : 'Board'
   const page = {
+    '/skills': 'Skills Profile',
     '/overview': 'Overview', '/projects': 'Projects', '/project-health': 'Project health', '/settings': 'Settings',
   }[pathname] ?? startPage
   const [workspace, setWorkspace] = useState(null)
@@ -545,6 +547,10 @@ function Workspace({ token, onSignOut }) {
             </div>
             {githubError && <p role="alert">{githubError}</p>}
           </section>
+        )}
+        {workspace && page === 'Skills Profile' && (
+          <SkillsProfile key={locationUrl.search} memberId={locationUrl.searchParams.get('member') ?? String(workspace.user.id)}
+            user={workspace.user} request={request} project={project} />
         )}
         {workspace && page === 'Settings' && (
           <AccountSettings user={workspace.user} github={workspace.github} request={request} project={project}

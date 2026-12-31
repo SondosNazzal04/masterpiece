@@ -126,7 +126,11 @@ function ProjectDetails({ project, user, request }) {
       <h3>Members</h3>
       <ul className="project-members">
         {details.members.map((member) => (
-          <li key={member.id}>{member.name}{member.id === project.created_by ? ' (lead)' : ''}</li>
+          <li key={member.id}>
+            <a href={'/skills?project=' + project.id + '&member=' + member.id}>{member.name}</a>
+            {member.id === project.created_by ? ' (lead)' : ''}
+            {member.skills?.length > 0 && <small> · {member.skills.join(', ')}</small>}
+          </li>
         ))}
       </ul>
       {isLead && (

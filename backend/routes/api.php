@@ -19,6 +19,7 @@ use App\Http\Controllers\ProjectInvitationController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskSuggestionController;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\SkillsProfileController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,8 @@ Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function 
     Route::post('/user/github-tokens', [AccountGitHubController::class, 'store'])
         ->middleware('throttle:10,1,account-github-tokens');
     Route::delete('/user/github-tokens/{token}', [AccountGitHubController::class, 'destroy'])->whereNumber('token');
+    Route::get('/users/{user}/skills-profile', [SkillsProfileController::class, 'show'])->whereNumber('user');
+    Route::put('/user/skills-profile', [SkillsProfileController::class, 'update']);
     Route::get('/workspace', WorkspaceController::class);
     Route::get('/board', [TaskController::class, 'board']);
     Route::get('/projects', [ProjectController::class, 'index']);

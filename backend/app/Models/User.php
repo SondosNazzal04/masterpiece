@@ -39,6 +39,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'skills_profile',
         'github_issue_token',
         'github_setup_skipped',
     ];
@@ -53,6 +54,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'skills_profile' => 'array',
             'github_issue_token' => 'encrypted',
             'github_setup_skipped' => 'boolean',
         ];
